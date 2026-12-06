@@ -5,6 +5,7 @@ the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
 ## 0.7.1 — December 6, 2026
+- Free printables page now offers bulk orders of printed cards by email.
 - Sharing the Free printables link on Facebook and other sites now shows a preview picture of the card.
 - Added Home to the top menu, so it's clear how to get back to your log.
 - Removed the leftover About and Seizure types links from the Roadmap introduction, since the menu covers them.
