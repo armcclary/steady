@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.7.1 — December 6, 2026
+- Fixed the About page, where extra links had run together at the end of the "where it's headed" sentence.
+
 ## 0.7.0 — December 6, 2026
 - New menu across the top of every page: About, Seizure types, Free printables, Roadmap and Support. On phones it folds into a Menu button. The page you're on is highlighted.
 - The footer now holds just the fine print: Privacy, Terms, Contact and Release notes.
