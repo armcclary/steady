@@ -5,6 +5,7 @@ the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
 ## 0.7.1 — December 6, 2026
+- Added Home to the top menu, so it's clear how to get back to your log.
 - Fixed the About page, where extra links had run together at the end of the "where it's headed" sentence.
 
 ## 0.7.0 — December 6, 2026
