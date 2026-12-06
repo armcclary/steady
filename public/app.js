@@ -1,0 +1,370 @@
+// Steady — seizure log for families. Held Legacy LLC.
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
+
+const CFG = window.STEADY_CONFIG || {};
+const VERSION = "0.5.0";
+
+const S = {
+  view: "loading",       // loading | setup | signin | sent | app | account
+  email: "", user: null,
+  people: [], events: [], personId: null,
+  form: null, timerStart: null, saving: false,
+  notice: "", confirmDel: null, adding: false, busy: false,
+  listening: false, heard: "", confirmAccountDelete: false
+};
+let sb = null, tick = null, rec = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+// ---------- helpers ----------
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => (n < 10 ? "0" : "") + n;
+const fmtDur = (s) => { if (s == null || s === "") return ""; s = Math.round(s); const m = Math.floor(s / 60), r = s % 60; return m ? m + "m " + pad(r) + "s" : r + "s"; };
+const fmtWhen = (iso) => new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const daysAgo = (iso) => { const d = (Date.now() - new Date(iso).getTime()) / 86400000; if (d < 1) return "today"; const n = Math.floor(d); return n === 1 ? "1 day ago" : n + " days ago"; };
+const person = () => S.people.find((p) => p.id === S.personId) || null;
+const eventsFor = (pid) => S.events.filter((e) => e.person_id === pid);
+const newForm = () => ({ person_id: S.personId, when: localInput(new Date()), type: "", min: "", sec: "", med: "None", med_name: "", med_time: "", pain_level: "", symptoms: [], triggers: [], notes: "" });
+const SELECT_COLS = "id,person_id,started_at,type,duration_sec,med,med_name,med_time,pain_level,symptoms,triggers,notes";
+const icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
+
+function setNotice(msg) { S.notice = msg; render(); }
+function friendly(err, what) {
+  console.error(err);
+  if (!navigator.onLine) return "You're offline, so the " + what + " wasn't saved. Try again when you're connected.";
+  return "Couldn't save the " + what + ". Please try again.";
+}
+
+// ---------- rendering ----------
+function header() {
+  return '<header class="brand"><div><div class="brandrow"><h1 class="wordmark">Steady</h1><span class="earlyproto">Early prototype</span></div>' +
+    '<div class="subtitle">A seizure logging app</div></div>' +
+    (S.user ? '<div class="topbar"><button class="ghost small" data-act="account">Account</button></div>' : "") +
+    "</header>";
+}
+function footer() {
+  return '<div class="foot"><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/support.html">Support Steady</a><a href="/roadmap.html">Vision &amp; Roadmap</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>' +
+    (CFG.supportEmail ? '<a href="mailto:' + esc(CFG.supportEmail) + '">Contact</a>' : "") + "<a href=\"/releases.html\">Release notes (v" + VERSION + ")</a><span class=\"tag\">© Held Legacy LLC</span></div>" +
+    '<p class="tag" style="margin-top:12px">Steady is a personal seizure log. Entries are not monitored in real time, and logging an event does not notify your care team or emergency services. Steady doesn’t diagnose or give medical advice, but a clear record of what happened can help your care team with diagnosis and treatment. Call 911 if it’s someone’s first seizure, a convulsive seizure lasts over 5 minutes, seizures happen back to back, or there’s trouble breathing, or follow your care plan.</p>';
+}
+
+function render() {
+  const app = document.getElementById("app");
+  let h = header();
+  if (S.user) h += '<div class="proto" role="note"><b>Prototype.</b> Steady is an early test version being tried by a small group of families. Features may change or break, so export a CSV of anything important. It is not a medical device, entries are not monitored in real time, and logging an event does not notify your care team or emergency services.</div>';
+  if (S.notice) h += '<div class="notice" role="status">' + esc(S.notice) + "</div>";
+
+  if (S.view === "loading") { app.innerHTML = h + '<p class="empty">Opening Steady…</p>'; return; }
+  if (S.view === "setup") { app.innerHTML = h + '<div class="card"><h2>Almost there</h2><p class="empty">Add your Supabase project URL and key to <b>config.js</b>, then reload.</p></div>'; return; }
+
+  if (S.view === "signin" || S.view === "sent") {
+    h += '<div class="card center">';
+    if (S.view === "sent") {
+      h += '<h2>Check your email</h2><p>We sent a sign-in link to <b>' + esc(S.email) + '</b>. Open it on this device to finish signing in.</p><button class="link" data-act="back">Use a different email</button>';
+    } else {
+      h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p><p><a href="/about.html">About Steady</a> &nbsp;·&nbsp; <a href="/roadmap.html">Vision &amp; Roadmap</a> &nbsp;·&nbsp; <a href="/support.html">Support Steady</a></p></div><div class="card center">');
+      h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in link. No password needed.</p>' +
+        '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
+        '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Send sign-in link") + "</button></div></form>" +
+        '<p class="tag" style="margin-top:14px">By signing in you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>';
+    }
+    app.innerHTML = h + "</div>" + footer(); return;
+  }
+
+  if (S.view === "account") {
+    h += '<div class="card"><h2>Account</h2><p>Signed in as <b>' + esc(S.user && S.user.email) + "</b></p>" +
+      '<div class="row"><button class="ghost" data-act="home">Back to log</button><button class="ghost" data-act="signout">Sign out</button></div></div>';
+    h += '<div class="card"><h2>Delete account</h2><p class="empty">This permanently deletes your account and every event and name you’ve logged. It can’t be undone. Export your CSVs first if you want a copy.</p>';
+    h += S.confirmAccountDelete
+      ? '<div class="row"><button class="danger-btn" data-act="deleteaccount"' + (S.busy ? " disabled" : "") + '>Yes, delete everything</button><button class="ghost" data-act="canceldelete">Keep my account</button></div>'
+      : '<div class="row"><button class="danger-btn" data-act="askdeleteaccount">Delete my account</button></div>';
+    app.innerHTML = h + "</div>" + footer(); return;
+  }
+
+  // ---- main app ----
+  if (!S.people.length) {
+    h += '<div class="card"><h2>Who are you tracking?</h2><p class="empty" style="margin:0 0 12px">Add yourself, your child, or anyone you log for. You can add more later.</p>' +
+      '<form id="addfirst" style="display:flex;gap:8px"><label class="sr" for="firstname">Name</label><input id="firstname" maxlength="40" placeholder="Name" required><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">Add</button></form></div>";
+    app.innerHTML = h + footer(); return;
+  }
+
+  const p = person(), list = eventsFor(p.id), cutoff = Date.now() - 30 * 86400000;
+  const recent = list.filter((e) => new Date(e.started_at).getTime() >= cutoff);
+  const seiz = recent.filter((e) => isSeizure(e.type)).length;
+  const conv = recent.filter((e) => /Convulsive/.test(e.type)).length;
+  const meds = recent.filter((e) => e.med && e.med !== "None").length;
+  const tc = {}; recent.forEach((e) => (e.triggers || []).forEach((t) => { tc[t] = (tc[t] || 0) + 1; }));
+  const top = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
+
+  h += '<div class="tabs" role="group" aria-label="Who">';
+  S.people.forEach((x) => { h += '<button class="tab" data-act="person" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id) + '">' + esc(x.name) + "</button>"; });
+  h += '<button class="tab" data-act="addperson">+ Add</button></div>';
+  if (S.adding) h += '<form id="addperson" class="card" style="display:flex;gap:8px"><label class="sr" for="newname">Name</label><input id="newname" maxlength="40" placeholder="Name" required><button class="primary" type="submit">Add</button><button class="ghost" type="button" data-act="addcancel">Cancel</button></form>';
+
+  if (!S.form) {
+    h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
+      (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update</button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p>" + "</div>" : "") + "</div>";
+    h += '<div class="card"><h2>' + esc(p.name) + ' · last 30 days</h2><div class="stats">' +
+      '<div class="stat"><b>' + seiz + '</b><small>seizures</small></div><div class="stat"><b>' + conv + "</b><small>convulsive</small></div>" +
+      '<div class="stat"><b>' + meds + '</b><small>times meds given</small></div><div class="stat"><b>' + (list[0] ? esc(daysAgo(list[0].started_at)) : "—") + "</b><small>last event</small></div></div>";
+    if (top.length) h += '<p class="small" style="margin:12px 0 0;color:var(--muted)">Most-noted possible triggers: ' + top.map((t) => esc(t) + " (" + tc[t] + ")").join(", ") + "</p>";
+    h += "</div>";
+  } else {
+    const f = S.form, el = S.timerStart ? Math.floor((Date.now() - S.timerStart) / 1000) : null;
+    h += '<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">New event</h2>' +
+      (SR && !S.listening ? '<button class="ghost" data-act="mic">' + icon + "Speak it</button>" : "") + "</div>";
+    if (S.listening) {
+      h += '<div class="timer listening" style="flex-direction:column;align-items:stretch;border:1px solid var(--warn)"><div><b style="color:var(--warn)">● Listening</b> <span class="small" style="color:var(--muted)">Tell me what happened, then tap Done.</span></div>' +
+        '<div class="heard notes" aria-live="polite" style="min-height:44px">' + esc(S.heard || "") + "</div>" +
+        '<div class="row" style="margin-top:4px"><button class="primary" data-act="micdone">Done — fill it in</button><button class="ghost" data-act="miccancel">Cancel</button></div></div>';
+    }
+    h += '<div class="timer"><div><div class="clock">' + (el != null ? fmtDur(el) : "0s") + '</div><small style="color:var(--muted)">' + (S.timerStart ? "Timing… tap Stop when it ends" : "Use the timer while it’s happening") + "</small></div>" +
+      (S.timerStart ? '<button class="primary" data-act="stop">Stop timer</button>' : '<button class="ghost" data-act="start">Start timer</button>') + "</div>";
+    h += '<div class="grid">' +
+      '<div><label for="f-person">Who</label><select id="f-person" data-f="person_id">' + S.people.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.person_id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select></div>" +
+      '<div><label for="f-when">Started</label><input id="f-when" type="datetime-local" data-f="when" value="' + esc(f.when) + '"></div>' +
+      '<div><label for="f-type">Type <a href="/seizure-types.html" target="_blank" rel="noopener" style="font-size:13px;margin-left:6px">What do these mean?</a></label><select id="f-type" data-f="type"><option value=""' + (f.type ? "" : " selected") + ">Choose type…</option>" + TYPE_GROUPS.map((g) => '<optgroup label="' + esc(g[0]) + '">' + g[1].map((t) => "<option" + (t === f.type ? " selected" : "") + ">" + esc(t) + "</option>").join("") + "</optgroup>").join("") + "</select></div>" +
+      '<div><label>Duration</label><div style="display:flex;gap:8px"><input aria-label="Minutes" inputmode="numeric" placeholder="min" data-f="min" value="' + esc(f.min) + '"><input aria-label="Seconds" inputmode="numeric" placeholder="sec" data-f="sec" value="' + esc(f.sec) + '"></div></div>' +
+      '<div><label for="f-med">Med given</label><select id="f-med" data-f="med">' + MEDS.map((m) => "<option" + (m === f.med ? " selected" : "") + ">" + m + "</option>").join("") + "</select></div>" +
+      '<div><label for="f-medname">Med name (optional)</label><input id="f-medname" maxlength="80" data-f="med_name" value="' + esc(f.med_name) + '"></div>' +
+      '<div><label for="f-medtime">Med time</label><input id="f-medtime" type="time" data-f="med_time" value="' + esc(f.med_time) + '"></div></div>';
+    h += '<fieldset><legend>Symptoms</legend><div class="chips">';
+    SYMPTOMS.forEach((t) => { h += '<button type="button" class="chip" data-act="sym" data-t="' + esc(t) + '" aria-pressed="' + (f.symptoms.indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
+    h += "</div></fieldset>";
+    h += '<fieldset><legend>Possible triggers</legend><div class="chips">';
+    TRIGGERS.forEach((t) => { h += '<button type="button" class="chip" data-act="trig" data-t="' + esc(t) + '" aria-pressed="' + (f.triggers.indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
+    h += '</div></fieldset><div style="margin-top:14px"><label for="f-notes">Notes (what it looked like, how they were after)</label><textarea id="f-notes" data-f="notes" maxlength="4000">' + esc(f.notes) + "</textarea></div>";
+    h += '<p class="tag" style="margin:14px 0 0">Saving this event does not notify your care team or emergency services. Entries are not monitored in real time.</p>';
+    h += '<div class="row"><button class="primary" data-act="save"' + (S.saving ? " disabled" : "") + ">" + (S.saving ? "Saving…" : "Save event") + '</button><button class="ghost" data-act="cancel">Cancel</button></div></div>';
+  }
+
+  h += '<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">History</h2>' +
+    '<div class="topbar"><button class="ghost small" data-act="print">Print report</button><button class="ghost small" data-act="csv">Export CSV</button></div></div>';
+  if (!list.length) h += '<p class="empty">No events logged for ' + esc(p.name) + " yet.</p>";
+  list.forEach((e) => {
+    h += '<div class="entry"><div class="top"><span class="type">' + esc(e.type) + '</span><span class="meta">' + esc(fmtWhen(e.started_at)) + (e.duration_sec != null ? " · " + esc(fmtDur(e.duration_sec)) : "") + "</span></div>";
+    if (e.pain_level != null) h += '<span class="pill">Pain ' + esc(e.pain_level) + "/10</span>";
+    if (e.med && e.med !== "None") h += '<span class="pill med">' + esc(e.med_name || e.med) + (e.med_time ? " at " + esc(e.med_time) : "") + "</span>";
+    (e.symptoms || []).forEach((t) => { h += '<span class="pill">' + esc(t) + "</span>"; });
+    (e.triggers || []).forEach((t) => { h += '<span class="pill">' + esc(t) + "</span>"; });
+    if (e.notes) h += '<div class="notes">' + esc(e.notes) + "</div>";
+    h += S.confirmDel === e.id
+      ? '<div><button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Yes, delete this event</button> <button class="link" data-act="nodel">Keep it</button></div>'
+      : '<div><button class="link" data-act="askdel" data-id="' + esc(e.id) + '">Delete</button></div>';
+    h += "</div>";
+  });
+  h += "</div>" + footer();
+  app.innerHTML = h;
+}
+
+// ---------- data ----------
+async function loadData() {
+  const [pr, ev] = await Promise.all([
+    sb.from("people").select("id,name,created_at").order("created_at"),
+    sb.from("events").select(SELECT_COLS).order("started_at", { ascending: false }).limit(2000)
+  ]);
+  if (pr.error || ev.error) { console.error(pr.error || ev.error); setNotice("Couldn’t load your log. Check your connection and reload."); return; }
+  S.people = pr.data; S.events = ev.data;
+  if (!S.people.some((x) => x.id === S.personId)) S.personId = S.people[0] ? S.people[0].id : null;
+  S.view = "app"; render();
+}
+
+async function addPerson(name) {
+  name = name.trim().slice(0, 40);
+  if (!name || S.people.some((x) => x.name.toLowerCase() === name.toLowerCase())) return;
+  S.busy = true; render();
+  const { data, error } = await sb.from("people").insert({ name }).select("id,name,created_at").single();
+  S.busy = false;
+  if (error) return setNotice(friendly(error, "name"));
+  S.people.push(data); S.personId = data.id; S.adding = false; S.notice = ""; render();
+}
+
+async function saveEvent() {
+  const f = S.form;
+  const m = parseInt(f.min, 10) || 0, s = parseInt(f.sec, 10) || 0;
+  const when = new Date(f.when);
+  if (!f.type) return setNotice("Please choose a type before saving.");
+  if (isNaN(when)) return setNotice("Please check the start date and time.");
+  const row = {
+    person_id: f.person_id, started_at: when.toISOString(), type: f.type,
+    duration_sec: f.min === "" && f.sec === "" ? null : m * 60 + s,
+    med: f.med, med_name: f.med !== "None" && f.med_name.trim() ? f.med_name.trim() : null, med_time: f.med_time || null,
+    pain_level: f.pain_level === "" ? null : parseInt(f.pain_level, 10), symptoms: f.symptoms.slice(),
+    triggers: f.triggers.slice(), notes: f.notes.trim() || null
+  };
+  stopListening(); stopTick(); S.timerStart = null; S.saving = true; render();
+  const { data, error } = await sb.from("events").insert(row).select(SELECT_COLS).single();
+  S.saving = false;
+  if (error) return setNotice(friendly(error, "event"));
+  S.events.push(data); S.events.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
+  S.personId = data.person_id; S.form = null; S.notice = "Saved."; render();
+}
+
+async function deleteEvent(id) {
+  const { error } = await sb.from("events").delete().eq("id", id);
+  S.confirmDel = null;
+  if (error) return setNotice(friendly(error, "deletion"));
+  S.events = S.events.filter((e) => e.id !== id); render();
+}
+
+// ---------- voice (browser speech recognition, then on-device parsing) ----------
+let heardTimer = null;
+function startListening() {
+  if (!SR || S.listening) return;
+  try {
+    rec = new SR();
+    rec.lang = navigator.language || "en-US";
+    rec.continuous = true; rec.interimResults = true;
+    rec._done = false;
+    rec.onresult = (ev) => {
+      let all = "";
+      for (let i = 0; i < ev.results.length; i++) all += (all ? " " : "") + ev.results[i][0].transcript.trim();
+      S.heard = all;
+      const el = document.querySelector(".heard"); if (el) el.textContent = all;
+      clearTimeout(heardTimer); heardTimer = setTimeout(() => { if (S.listening) finishListening(); }, 8000);
+    };
+    rec.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") S.notice = "Microphone access is blocked for Steady. Allow it in your browser settings, or type instead.";
+      else if (ev.error === "no-speech") S.notice = "I didn’t hear anything. Tap Speak it and try again.";
+      else if (ev.error !== "aborted") S.notice = "Voice stopped unexpectedly. You can try again or type.";
+    };
+    rec.onend = () => { clearTimeout(heardTimer); const wasDone = rec && rec._done; rec = null; if (S.listening) applyHeard(); else if (!wasDone) render(); };
+    rec.start(); S.listening = true; S.heard = "";
+  } catch (e) { console.error(e); S.listening = false; S.notice = "Voice isn’t available in this browser. You can still type."; }
+}
+function finishListening() { if (rec) { try { rec.stop(); } catch (e) { applyHeard(); } } else applyHeard(); }
+function cancelListening() { S.listening = false; S.heard = ""; if (rec) { rec._done = true; try { rec.abort(); } catch (e) {} } }
+function stopListening() { if (S.listening) cancelListening(); }
+function applyHeard() {
+  S.listening = false;
+  const said = (S.heard || "").trim(); S.heard = "";
+  if (!said || !S.form) { if (!said) S.notice = S.notice || "I didn’t catch anything. Try again, a little closer to the mic."; render(); return; }
+  const r = parseSpeech(said, S.people);
+  const f = S.form;
+  if (r.person_id) f.person_id = r.person_id;
+  if (r.type) f.type = r.type;
+  if (r.when) f.when = r.when;
+  if (r.duration_sec != null) { f.min = String(Math.floor(r.duration_sec / 60)); f.sec = String(r.duration_sec % 60); }
+  if (r.med) f.med = r.med;
+  if (r.med_name) f.med_name = r.med_name;
+  if (r.med_time) f.med_time = r.med_time;
+  r.symptoms.forEach((x) => { if (f.symptoms.indexOf(x) < 0) f.symptoms.push(x); });
+  r.triggers.forEach((x) => { if (f.triggers.indexOf(x) < 0) f.triggers.push(x); });
+  f.notes = (f.notes ? f.notes.replace(/\s+$/, "") + "\n" : "") + said;
+  const got = Array.from(new Set(r.filled));
+  S.notice = got.length ? "Filled in " + got.join(", ") + " from what you said. Check everything, then tap Save event." : "I put what you said in Notes but couldn’t pick out the details. Fill in the rest, then save.";
+  if (!f.type) S.notice += " Choose a type before saving.";
+  render();
+}
+
+// ---------- export / print ----------
+function csvCell(v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+function exportCsv() {
+  const p = person(); if (!p) return;
+  const rows = [["Person", "Started", "Type", "Duration (sec)", "Symptoms", "Med given", "Med name", "Med time", "Possible triggers", "Notes"]];
+  eventsFor(p.id).forEach((e) => rows.push([p.name, localInput(new Date(e.started_at)).replace("T", " "), e.type, e.duration_sec == null ? "" : e.duration_sec, (e.symptoms || []).join("; "), e.med, e.med_name || "", e.med_time || "", (e.triggers || []).join("; "), e.notes || ""]));
+  const blob = new Blob([rows.map((r) => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "steady-" + p.name.replace(/[^A-Za-z0-9]+/g, "-") + "-" + localInput(new Date()).slice(0, 10) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function printReport() {
+  const p = person(); if (!p) return;
+  const since = Date.now() - 90 * 86400000;
+  const list = eventsFor(p.id).filter((e) => new Date(e.started_at).getTime() >= since);
+  let h = "<h1>Seizure log: " + esc(p.name) + "</h1><div>Last 90 days · printed " + esc(new Date().toLocaleString()) + " · " + list.length + " events</div>";
+  h += "<table><thead><tr><th>Started</th><th>Type</th><th>Duration</th><th>Symptoms</th><th>Med</th><th>Possible triggers</th><th>Notes</th></tr></thead><tbody>";
+  list.forEach((e) => { h += "<tr><td>" + esc(fmtWhen(e.started_at)) + "</td><td>" + esc(e.type) + "</td><td>" + esc(fmtDur(e.duration_sec)) + "</td><td>" + esc((e.symptoms || []).join(", ")) + "</td><td>" + esc(e.med !== "None" ? (e.med_name || e.med) + (e.med_time ? " at " + e.med_time : "") : "") + "</td><td>" + esc((e.triggers || []).join(", ")) + "</td><td>" + esc(e.notes || "") + "</td></tr>"; });
+  h += "</tbody></table><p style=\"margin-top:10pt;font-size:9pt\">Recorded by a family member in Steady. A personal log, not a medical record.</p>";
+  document.getElementById("report").innerHTML = h;
+  window.print();
+}
+
+// ---------- events ----------
+function readForm() { if (!S.form) return; document.querySelectorAll("[data-f]").forEach((el) => { S.form[el.getAttribute("data-f")] = el.value; }); }
+function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) S.form[k] = ev.target.value; }
+document.addEventListener("input", onField);
+document.addEventListener("change", onField);
+
+document.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const id = ev.target.id;
+  if (id === "signin") {
+    const email = document.getElementById("email").value.trim();
+    if (!email) return;
+    S.email = email; S.busy = true; S.notice = ""; render();
+    sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } }).then(({ error }) => {
+      S.busy = false;
+      if (error) { console.error(error); return setNotice(/rate/i.test(error.message || "") ? "Too many sign-in emails just now. Wait a minute and try again." : "Couldn’t send the email. Check the address and try again."); }
+      S.view = "sent"; render();
+    });
+  } else if (id === "addfirst") addPerson(document.getElementById("firstname").value);
+  else if (id === "addperson") addPerson(document.getElementById("newname").value);
+});
+
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-act]"); if (!b) return;
+  const a = b.getAttribute("data-act");
+  readForm();
+  switch (a) {
+    case "back": S.view = "signin"; break;
+    case "account": S.view = "account"; S.notice = ""; S.confirmAccountDelete = false; break;
+    case "home": S.view = "app"; break;
+    case "signout": sb.auth.signOut(); return;
+    case "askdeleteaccount": S.confirmAccountDelete = true; break;
+    case "canceldelete": S.confirmAccountDelete = false; break;
+    case "deleteaccount":
+      S.busy = true; render();
+      sb.rpc("delete_my_account").then(({ error }) => {
+        S.busy = false;
+        if (error) { console.error(error); return setNotice("Couldn’t delete your account. Please try again or contact us."); }
+        sb.auth.signOut(); S.people = []; S.events = []; S.notice = "Your account and data were deleted.";
+      });
+      return;
+    case "person": S.personId = b.getAttribute("data-id"); if (S.form) S.form.person_id = S.personId; break;
+    case "addperson": S.adding = true; render(); { const n = document.getElementById("newname"); if (n) n.focus(); } return;
+    case "addcancel": S.adding = false; break;
+    case "open": S.form = newForm(); S.notice = ""; break;
+    case "openvoice": S.form = newForm(); S.notice = ""; startListening(); break;
+    case "mic": S.notice = ""; startListening(); break;
+    case "micdone": finishListening(); return;
+    case "miccancel": cancelListening(); break;
+    case "sym": { const t = b.getAttribute("data-t"), i = S.form.symptoms.indexOf(t); if (i >= 0) S.form.symptoms.splice(i, 1); else S.form.symptoms.push(t); break; }
+    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; break;
+    case "start": S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
+    case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; stopTick(); break; }
+    case "trig": { const t = b.getAttribute("data-t"), i = S.form.triggers.indexOf(t); if (i >= 0) S.form.triggers.splice(i, 1); else S.form.triggers.push(t); break; }
+    case "askdel": S.confirmDel = b.getAttribute("data-id"); break;
+    case "nodel": S.confirmDel = null; break;
+    case "del": deleteEvent(b.getAttribute("data-id")); return;
+    case "save": saveEvent(); return;
+    case "csv": exportCsv(); return;
+    case "print": printReport(); return;
+  }
+  render();
+});
+
+function startTick() { stopTick(); tick = setInterval(() => { const c = document.querySelector(".clock"); if (c && S.timerStart) c.textContent = fmtDur(Math.floor((Date.now() - S.timerStart) / 1000)); }, 1000); }
+function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+
+// ---------- start ----------
+async function start() {
+  if (!CFG.supabaseUrl || /YOUR-/.test(CFG.supabaseUrl + CFG.supabaseAnonKey)) { S.view = "setup"; render(); return; }
+  sb = createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
+  sb.auth.onAuthStateChange((event, session) => {
+    const u = session ? session.user : null;
+    const changed = (u && u.id) !== (S.user && S.user.id);
+    S.user = u;
+    if (!u) { S.view = S.view === "sent" ? "sent" : "signin"; S.people = []; S.events = []; S.form = null; render(); return; }
+    if (changed) { S.view = "loading"; render(); setTimeout(loadData, 0); }
+  });
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { S.view = "signin"; render(); }
+}
+start();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release notes — Steady</title>
+<meta name="description" content="What's new in each version of Steady.">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .rl{max-width:760px;margin:0 auto;padding:20px 16px 64px;line-height:1.6}
+  .rl .lead{font-size:18px;margin:20px 0 26px}
+  .rl-list{position:relative;padding-left:26px}
+  .rl-list::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line)}
+  .rl-item{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .rl-item::before{content:"";position:absolute;left:-25px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
+  .rl-item.current{border-color:var(--accent)}
+  .rl-item.current::before{background:var(--accent);border-color:var(--accent)}
+  .rl-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin-bottom:6px}
+  .rl-head h2{font-size:18px;margin:0}
+  .rl-date{font-size:14px;color:var(--muted)}
+  .rl-cur{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px}
+  .rl ul{margin:0;padding-left:20px}
+  .rl li{margin:4px 0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="rl">
+<p><a href="/">&larr; Back to Steady</a></p>
+<h1 style="margin:10px 0 6px">Release notes</h1>
+<div class="earlyproto">Early prototype</div>
+<p class="lead">What’s new in each version of Steady, newest first. Have an idea or found something broken? Email <a href="mailto:heldlegacy@gmail.com">heldlegacy@gmail.com</a>.</p>
+<div class="rl-list">
+  <section class="rl-item current">
+    <div class="rl-head"><h2>Version 0.5.0</h2><span class="rl-cur">Current</span><span class="rl-date">December 6, 2026</span></div>
+    <ul>
+      <li>New Seizure types page explaining each type you can log, linked from the log form ("What do these mean?"), the roadmap and every footer. Suggested by family feedback.</li>
+      <li>911 guidance now starts with "someone&#x27;s first seizure."</li>
+      <li>Clarified that Steady doesn&#x27;t diagnose, but clear records can help care teams with diagnosis and treatment.</li>
+      <li>Release notes page and version number added.</li>
+    </ul>
+  </section>
+  <section class="rl-item">
+    <div class="rl-head"><h2>Version 0.4.0</h2><span class="rl-date">December 6, 2026</span></div>
+    <ul>
+      <li>About Steady page.</li>
+      <li>Support Steady page explaining what support pays for, with a Stripe link.</li>
+      <li>New header: "Steady" stands on its own with "A seizure logging app" underneath.</li>
+      <li>Terms of Use and Privacy Policy now in effect, with no placeholders left.</li>
+    </ul>
+  </section>
+  <section class="rl-item">
+    <div class="rl-head"><h2>Version 0.3.0</h2><span class="rl-date">December 6, 2026</span></div>
+    <ul>
+      <li>"Early prototype" label on every page.</li>
+      <li>Short introduction above sign-in explaining what Steady is.</li>
+      <li>Clear notice that entries aren&#x27;t monitored in real time and logging doesn&#x27;t alert anyone.</li>
+      <li>Public Vision &amp; Roadmap page, shown as a left-to-right timeline.</li>
+    </ul>
+  </section>
+  <section class="rl-item">
+    <div class="rl-head"><h2>Version 0.2.0</h2><span class="rl-date">December 6, 2026</span></div>
+    <ul>
+      <li>Voice entry now fills in the form (who, type, times, duration, meds, symptoms, triggers) on the device, then you check and save.</li>
+      <li>No default seizure type; you choose one or say it.</li>
+      <li>Fixed voice entry dropping words on some phones.</li>
+      <li>Symptoms row and medication names.</li>
+      <li>Focused on seizures for this version.</li>
+    </ul>
+  </section>
+  <section class="rl-item">
+    <div class="rl-head"><h2>Version 0.1.0</h2><span class="rl-date">December 6, 2026</span></div>
+    <ul>
+      <li>First live prototype at steady.heldlegacy.com.</li>
+      <li>Sign in by email link, no password.</li>
+      <li>Log seizures for one or more people, with a built-in timer, type, duration, meds and possible triggers.</li>
+      <li>30-day summary, history, CSV export and printable report.</li>
+      <li>Each family&#x27;s log is private to their account.</li>
+    </ul>
+  </section>
+</div>
+<p class="tag">Version numbers start with 0 while Steady is an early prototype. The middle number goes up for new features, the last number for fixes. See where Steady is headed on the <a href="/roadmap.html">Vision &amp; Roadmap</a>.</p>
+<div class="foot"><a href="/">Steady</a><a href="/about.html">About</a><a href="/roadmap.html">Vision &amp; Roadmap</a><a href="/seizure-types.html">Seizure types</a><a href="/support.html">Support Steady</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><span class="tag">© Held Legacy LLC</span></div>
+</div>
+</body>
+</html>

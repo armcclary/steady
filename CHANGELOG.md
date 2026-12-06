@@ -1,0 +1,37 @@
+# Steady changelog
+
+All notable changes to Steady. Steady uses version numbers like 0.5.0:
+the middle number goes up for new features, the last number for fixes.
+Versions start with 0 while Steady is an early prototype.
+
+## 0.5.0 — December 6, 2026
+- New Seizure types page explaining each type you can log, linked from the log form ("What do these mean?"), the roadmap and every footer. Suggested by family feedback.
+- 911 guidance now starts with "someone's first seizure."
+- Clarified that Steady doesn't diagnose, but clear records can help care teams with diagnosis and treatment.
+- Release notes page and version number added.
+
+## 0.4.0 — December 6, 2026
+- About Steady page.
+- Support Steady page explaining what support pays for, with a Stripe link.
+- New header: "Steady" stands on its own with "A seizure logging app" underneath.
+- Terms of Use and Privacy Policy now in effect, with no placeholders left.
+
+## 0.3.0 — December 6, 2026
+- "Early prototype" label on every page.
+- Short introduction above sign-in explaining what Steady is.
+- Clear notice that entries aren't monitored in real time and logging doesn't alert anyone.
+- Public Vision & Roadmap page, shown as a left-to-right timeline.
+
+## 0.2.0 — December 6, 2026
+- Voice entry now fills in the form (who, type, times, duration, meds, symptoms, triggers) on the device, then you check and save.
+- No default seizure type; you choose one or say it.
+- Fixed voice entry dropping words on some phones.
+- Symptoms row and medication names.
+- Focused on seizures for this version.
+
+## 0.1.0 — December 6, 2026
+- First live prototype at steady.heldlegacy.com.
+- Sign in by email link, no password.
+- Log seizures for one or more people, with a built-in timer, type, duration, meds and possible triggers.
+- 30-day summary, history, CSV export and printable report.
+- Each family's log is private to their account.
