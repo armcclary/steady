@@ -101,5 +101,5 @@ header.brand{align-items:flex-start;margin-bottom:26px}
 .navmenu[open] summary{background:var(--panel)}
 .navdrop{position:absolute;right:0;top:calc(100% - 6px);z-index:20;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:210px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .navdrop a.navsupport{margin:6px 0 0}
-@media (max-width:720px){.navlinks{display:none}.navmenu{display:block}}
+@media (max-width:780px){.navlinks{display:none}.navmenu{display:block}}
 .foot{border-top:1px solid var(--line);padding-top:16px}
