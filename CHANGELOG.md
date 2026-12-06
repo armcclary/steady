@@ -6,6 +6,8 @@ Versions start with 0 while Steady is an early prototype.
 
 ## 0.5.0 — December 6, 2026
 - New Seizure types page explaining each type you can log, linked from the log form ("What do these mean?"), the roadmap and every footer. Suggested by family feedback.
+- "Myoclonic" is now its own seizure type, and saying "myoclonic jerks" or "jerked" by voice picks it.
+- The Seizure types page notes that there are dozens of seizure types and Steady keeps its list high level on purpose.
 - 911 guidance now starts with "someone's first seizure."
 - Clarified that Steady doesn't diagnose, but clear records can help care teams with diagnosis and treatment.
 - Release notes page and version number added.

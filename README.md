@@ -119,6 +119,6 @@ Steady uses version numbers like **0.5.0**:
 2. Update the version in **three** places:
    - `public/app.js` → `const VERSION = "0.6.0";`
    - `public/sw.js` → `const CACHE = "steady-shell-v0.6.0";` (this makes phones pick up the new version)
-   - `public/releases.html` → add the new entry at the top (Claude can regenerate it from the changelog)
+   - `public/releases.html` → run `python3 tools/build_releases.py` to rebuild it from the changelog
 3. Save it in git: `git add -A && git commit -m "Release 0.6.0" && git tag v0.6.0`
 4. Upload `public/` to Cloudflare Pages as a new deployment.

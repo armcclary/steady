@@ -2,7 +2,7 @@
 // Nothing is sent anywhere. The full words always go into Notes too.
 
 export const TYPE_GROUPS = [
-  ["Seizure", ["Eyelid myoclonia", "Convulsive (tonic-clonic)", "Focal", "Absence", "Other seizure"]],
+  ["Seizure", ["Eyelid myoclonia", "Myoclonic", "Convulsive (tonic-clonic)", "Focal", "Absence", "Other seizure"]],
   ["Other", ["Unsure"]]
 ];
 export const TYPES = TYPE_GROUPS.flatMap((g) => g[1]);
@@ -18,7 +18,8 @@ const NUM = "(\\d+(?:\\.\\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine
 const num = (w) => (w in WORDS ? WORDS[w] : parseFloat(w));
 
 const TYPE_RULES = [
-  [/eyelid|myoclon|eye flutter|eyes? flutter|eye roll/, "Eyelid myoclonia"],
+  [/eyelid|myoclonia|eye flutter|eyes? flutter|eye roll/, "Eyelid myoclonia"],
+  [/myoclonic(?! ?ia)|myoclonic jerk|\bjerks?\b|\bjerked\b|jerking (his|her|their|my) (arms?|legs?|hands?)|twitch/, "Myoclonic"],
   [/convuls|tonic|clonic|grand mal|shaking all over|full body|big seizure|big one/, "Convulsive (tonic-clonic)"],
   [/\bfocal\b|partial seizure/, "Focal"],
   [/absence|staring spell|stared off|zoned out|spaced out/, "Absence"],
