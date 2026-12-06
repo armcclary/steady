@@ -6,6 +6,7 @@ Versions start with 0 while Steady is an early prototype.
 
 ## 0.7.1 — December 6, 2026
 - Added Home to the top menu, so it's clear how to get back to your log.
+- Removed the leftover About and Seizure types links from the Roadmap introduction, since the menu covers them.
 - Fixed the About page, where extra links had run together at the end of the "where it's headed" sentence.
 
 ## 0.7.0 — December 6, 2026
