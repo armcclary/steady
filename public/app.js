@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -37,14 +37,14 @@ function friendly(err, what) {
 
 // ---------- rendering ----------
 function header() {
-  return '<header class="brand"><div><div class="brandrow"><h1 class="wordmark">Steady</h1><span class="earlyproto">Early prototype</span></div>' +
+  return '<nav class="sitenav" aria-label="Steady"><a class="navbrand" href="/">Steady</a><div class="navlinks"><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div><details class="navmenu"><summary>Menu</summary><div class="navdrop"><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div></details></nav>' + '<header class="brand"><div><div class="brandrow"><h1 class="wordmark">Steady</h1><span class="earlyproto">Early prototype</span></div>' +
     '<div class="subtitle">A seizure logging app</div></div>' +
     (S.user ? '<div class="topbar"><button class="ghost small" data-act="account">Account</button></div>' : "") +
     "</header>";
 }
 function footer() {
-  return '<div class="foot"><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/support.html">Support Steady</a><a href="/roadmap.html">Vision &amp; Roadmap</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>' +
-    (CFG.supportEmail ? '<a href="mailto:' + esc(CFG.supportEmail) + '">Contact</a>' : "") + "<a href=\"/releases.html\">Release notes (v" + VERSION + ")</a><span class=\"tag\">© Held Legacy LLC</span></div>" +
+  return '<footer class="foot"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>' +
+    (CFG.supportEmail ? '<a href="mailto:' + esc(CFG.supportEmail) + '">Contact</a>' : "") + "<a href=\"/releases.html\">Release notes (v" + VERSION + ")</a><span class=\"tag\">© Held Legacy LLC</span></footer>" +
     '<p class="tag" style="margin-top:12px">Steady is a personal seizure log. Entries are not monitored in real time, and logging an event does not notify your care team or emergency services. Steady doesn’t diagnose or give medical advice, but a clear record of what happened can help your care team with diagnosis and treatment. Call 911 if it’s someone’s first seizure, a convulsive seizure lasts over 5 minutes, seizures happen back to back, or there’s trouble breathing, or follow your care plan.</p>';
 }
 
@@ -62,7 +62,7 @@ function render() {
     if (S.view === "sent") {
       h += '<h2>Check your email</h2><p>We sent a sign-in link to <b>' + esc(S.email) + '</b>. Open it on this device to finish signing in.</p><button class="link" data-act="back">Use a different email</button>';
     } else {
-      h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p><p><a href="/about.html">About Steady</a> &nbsp;·&nbsp; <a href="/roadmap.html">Vision &amp; Roadmap</a> &nbsp;·&nbsp; <a href="/support.html">Support Steady</a></p></div><div class="card center">');
+      h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
       h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in link. No password needed.</p>' +
         '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
         '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Send sign-in link") + "</button></div></form>" +

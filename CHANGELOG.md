@@ -4,6 +4,11 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.7.0 — December 6, 2026
+- New menu across the top of every page: About, Seizure types, Free printables, Roadmap and Support. On phones it folds into a Menu button. The page you're on is highlighted.
+- The footer now holds just the fine print: Privacy, Terms, Contact and Release notes.
+- Removed the extra links under the sign-in introduction, since the menu covers them.
+
 ## 0.6.0 — December 6, 2026
 - New Free printables page with the Seizure Emergency Card (Version 2, Rev. 12/2026): a 4×6 card with when to call 911, what to do, key medical info, and a "What did you see?" checklist for whoever is with your child.
 - Two free downloads: a Letter page for home printing and a 4×6 file for print shops.
