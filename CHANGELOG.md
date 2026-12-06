@@ -4,6 +4,11 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.6.0 — December 6, 2026
+- New Free printables page with the Seizure Emergency Card (Version 2, Rev. 12/2026): a 4×6 card with when to call 911, what to do, key medical info, and a "What did you see?" checklist for whoever is with your child.
+- Two free downloads: a Letter page for home printing and a 4×6 file for print shops.
+- Free printables linked from every footer.
+
 ## 0.5.0 — December 6, 2026
 - New Seizure types page explaining each type you can log, linked from the log form ("What do these mean?"), the roadmap and every footer. Suggested by family feedback.
 - "Myoclonic" is now its own seizure type, and saying "myoclonic jerks" or "jerked" by voice picks it.
