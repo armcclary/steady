@@ -8,6 +8,7 @@ Versions start with 0 while Steady is an early prototype.
 - Timer: after you tap Stop, the time stays on screen with a note that it's been filled in under Duration, and the Duration boxes are highlighted. "Start over" replaces "Start timer."
 - Voice (now marked beta): understands "jerking" and common mishearings like "my clonic" as Myoclonic (it was wrongly reading "my clonic" as convulsive), and the listening box suggests short phrases that work best.
 - The 30-day summary now stays visible below the form while you log an event.
+- The summary shows how many events were logged alongside the seizure count, and history marks entries that aren't counted as seizures (Unsure, and older "Other" entries).
 - iPhone: the Started date box no longer runs past the edge of the card.
 - New Family Kits: the Support page now has a section to give toward kits for newly diagnosed families, with its own giving link.
 - The Free printables page links to New Family Kits.

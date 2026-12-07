@@ -97,7 +97,7 @@ function render() {
   const top = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
 
   let statsCard = '<div class="card"><h2>' + esc(p.name) + ' · last 30 days</h2><div class="stats">' +
-      '<div class="stat"><b>' + seiz + '</b><small>seizures</small></div><div class="stat"><b>' + conv + "</b><small>convulsive</small></div>" +
+      '<div class="stat"><b>' + seiz + '</b><small>seizures' + (recent.length > seiz ? " · " + recent.length + " events logged" : "") + '</small></div><div class="stat"><b>' + conv + "</b><small>convulsive</small></div>" +
       '<div class="stat"><b>' + meds + '</b><small>times meds given</small></div><div class="stat"><b>' + (list[0] ? esc(daysAgo(list[0].started_at)) : "—") + "</b><small>last event</small></div></div>";
   if (top.length) statsCard += '<p class="small" style="margin:12px 0 0;color:var(--muted)">Most-noted possible triggers: ' + top.map((t) => esc(t) + " (" + tc[t] + ")").join(", ") + "</p>";
   statsCard += "</div>";
@@ -146,7 +146,7 @@ function render() {
     '<div class="topbar"><button class="ghost small" data-act="print">Print report</button><button class="ghost small" data-act="csv">Export CSV</button></div></div>';
   if (!list.length) h += '<p class="empty">No events logged for ' + esc(p.name) + " yet.</p>";
   list.forEach((e) => {
-    h += '<div class="entry"><div class="top"><span class="type">' + esc(e.type) + '</span><span class="meta">' + esc(fmtWhen(e.started_at)) + (e.duration_sec != null ? " · " + esc(fmtDur(e.duration_sec)) : "") + "</span></div>";
+    h += '<div class="entry"><div class="top"><span class="type">' + esc(e.type === "Other" ? "Other (older entry)" : e.type) + (isSeizure(e.type) ? "" : ' <span class="small" style="color:var(--muted);font-weight:400">· not counted as a seizure</span>') + '</span><span class="meta">' + esc(fmtWhen(e.started_at)) + (e.duration_sec != null ? " · " + esc(fmtDur(e.duration_sec)) : "") + "</span></div>";
     if (e.pain_level != null) h += '<span class="pill">Pain ' + esc(e.pain_level) + "/10</span>";
     if (e.med && e.med !== "None") h += '<span class="pill med">' + esc(e.med_name || e.med) + (e.med_time ? " at " + esc(e.med_time) : "") + "</span>";
     (e.symptoms || []).forEach((t) => { h += '<span class="pill">' + esc(t) + "</span>"; });
