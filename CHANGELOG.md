@@ -8,6 +8,7 @@ Versions start with 0 while Steady is an early prototype.
 - New Family Kits: the Support page now has a section to give toward kits for newly diagnosed families, with its own giving link.
 - The Free printables page links to New Family Kits.
 - Sharing the Support page shows a New Family Kits preview picture.
+- Steady now counts website visits anonymously with Cloudflare Web Analytics (no cookies, not linked to accounts or logs). The Privacy page explains this.
 
 ## 0.7.1 — December 6, 2026
 - Free printables page now offers bulk orders of printed cards by email.
