@@ -103,3 +103,10 @@ header.brand{align-items:flex-start;margin-bottom:26px}
 .navdrop a.navsupport{margin:6px 0 0}
 @media (max-width:780px){.navlinks{display:none}.navmenu{display:block}}
 .foot{border-top:1px solid var(--line);padding-top:16px}
+
+/* iPhone: keep date and time boxes inside the card */
+.grid>div{min-width:0}
+input[type="datetime-local"],input[type="time"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;display:block;text-align:left}
+input[type="datetime-local"]::-webkit-date-and-time-value,input[type="time"]::-webkit-date-and-time-value{text-align:left}
+/* duration filled from the timer: calm static highlight, no animation */
+input.fromtimer{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}

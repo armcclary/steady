@@ -5,6 +5,10 @@ the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
 ## 0.8.0 — December 7, 2026
+- Timer: after you tap Stop, the time stays on screen with a note that it's been filled in under Duration, and the Duration boxes are highlighted. "Start over" replaces "Start timer."
+- Voice (now marked beta): understands "jerking" and common mishearings like "my clonic" as Myoclonic (it was wrongly reading "my clonic" as convulsive), and the listening box suggests short phrases that work best.
+- The 30-day summary now stays visible below the form while you log an event.
+- iPhone: the Started date box no longer runs past the edge of the card.
 - New Family Kits: the Support page now has a section to give toward kits for newly diagnosed families, with its own giving link.
 - The Free printables page links to New Family Kits.
 - Sharing the Support page shows a New Family Kits preview picture.

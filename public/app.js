@@ -9,7 +9,7 @@ const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
   email: "", user: null,
   people: [], events: [], personId: null,
-  form: null, timerStart: null, saving: false,
+  form: null, timerStart: null, timerDone: null, saving: false,
   notice: "", confirmDel: null, adding: false, busy: false,
   listening: false, heard: "", confirmAccountDelete: false
 };
@@ -96,6 +96,11 @@ function render() {
   const tc = {}; recent.forEach((e) => (e.triggers || []).forEach((t) => { tc[t] = (tc[t] || 0) + 1; }));
   const top = Object.keys(tc).sort((a, b) => tc[b] - tc[a]).slice(0, 3);
 
+  let statsCard = '<div class="card"><h2>' + esc(p.name) + ' · last 30 days</h2><div class="stats">' +
+      '<div class="stat"><b>' + seiz + '</b><small>seizures</small></div><div class="stat"><b>' + conv + "</b><small>convulsive</small></div>" +
+      '<div class="stat"><b>' + meds + '</b><small>times meds given</small></div><div class="stat"><b>' + (list[0] ? esc(daysAgo(list[0].started_at)) : "—") + "</b><small>last event</small></div></div>";
+  if (top.length) statsCard += '<p class="small" style="margin:12px 0 0;color:var(--muted)">Most-noted possible triggers: ' + top.map((t) => esc(t) + " (" + tc[t] + ")").join(", ") + "</p>";
+  statsCard += "</div>";
   h += '<div class="tabs" role="group" aria-label="Who">';
   S.people.forEach((x) => { h += '<button class="tab" data-act="person" data-id="' + esc(x.id) + '" aria-pressed="' + (x.id === p.id) + '">' + esc(x.name) + "</button>"; });
   h += '<button class="tab" data-act="addperson">+ Add</button></div>';
@@ -104,27 +109,25 @@ function render() {
   if (!S.form) {
     h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
       (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update</button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p>" + "</div>" : "") + "</div>";
-    h += '<div class="card"><h2>' + esc(p.name) + ' · last 30 days</h2><div class="stats">' +
-      '<div class="stat"><b>' + seiz + '</b><small>seizures</small></div><div class="stat"><b>' + conv + "</b><small>convulsive</small></div>" +
-      '<div class="stat"><b>' + meds + '</b><small>times meds given</small></div><div class="stat"><b>' + (list[0] ? esc(daysAgo(list[0].started_at)) : "—") + "</b><small>last event</small></div></div>";
-    if (top.length) h += '<p class="small" style="margin:12px 0 0;color:var(--muted)">Most-noted possible triggers: ' + top.map((t) => esc(t) + " (" + tc[t] + ")").join(", ") + "</p>";
-    h += "</div>";
+    h += statsCard;
   } else {
     const f = S.form, el = S.timerStart ? Math.floor((Date.now() - S.timerStart) / 1000) : null;
     h += '<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">New event</h2>' +
-      (SR && !S.listening ? '<button class="ghost" data-act="mic">' + icon + "Speak it</button>" : "") + "</div>";
+      (SR && !S.listening ? '<button class="ghost" data-act="mic">' + icon + "Speak it <span style=\"font-size:12px;opacity:.75\">beta</span></button>" : "") + "</div>";
     if (S.listening) {
-      h += '<div class="timer listening" style="flex-direction:column;align-items:stretch;border:1px solid var(--warn)"><div><b style="color:var(--warn)">● Listening</b> <span class="small" style="color:var(--muted)">Tell me what happened, then tap Done.</span></div>' +
+      h += '<div class="timer listening" style="flex-direction:column;align-items:stretch;border:1px solid var(--warn)"><div><b style="color:var(--warn)">● Listening</b> <span class="small" style="color:var(--muted)">Tell me what happened, then tap Done. Voice is still learning: short phrases work best, like “myoclonic jerks, 10 seconds, no meds.”</span></div>' +
         '<div class="heard notes" aria-live="polite" style="min-height:44px">' + esc(S.heard || "") + "</div>" +
         '<div class="row" style="margin-top:4px"><button class="primary" data-act="micdone">Done — fill it in</button><button class="ghost" data-act="miccancel">Cancel</button></div></div>';
     }
-    h += '<div class="timer"><div><div class="clock">' + (el != null ? fmtDur(el) : "0s") + '</div><small style="color:var(--muted)">' + (S.timerStart ? "Timing… tap Stop when it ends" : "Use the timer while it’s happening") + "</small></div>" +
-      (S.timerStart ? '<button class="primary" data-act="stop">Stop timer</button>' : '<button class="ghost" data-act="start">Start timer</button>') + "</div>";
+    const done = !S.timerStart && S.timerDone != null;
+    const tHelp = S.timerStart ? "Timing… tap Stop when it ends." : done ? "Stopped. " + fmtDur(S.timerDone) + " is filled in under Duration below." : "Tap Start when it begins and Stop when it ends. The time fills in Duration below.";
+    h += '<div class="timer"><div><div class="clock">' + (el != null ? fmtDur(el) : done ? fmtDur(S.timerDone) : "0s") + '</div><small style="color:var(--muted)" aria-live="polite">' + tHelp + "</small></div>" +
+      (S.timerStart ? '<button class="primary" data-act="stop">Stop timer</button>' : '<button class="ghost" data-act="start">' + (done ? "Start over" : "Start timer") + "</button>") + "</div>";
     h += '<div class="grid">' +
       '<div><label for="f-person">Who</label><select id="f-person" data-f="person_id">' + S.people.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === f.person_id ? " selected" : "") + ">" + esc(x.name) + "</option>").join("") + "</select></div>" +
       '<div><label for="f-when">Started</label><input id="f-when" type="datetime-local" data-f="when" value="' + esc(f.when) + '"></div>' +
       '<div><label for="f-type">Type <a href="/seizure-types.html" target="_blank" rel="noopener" style="font-size:13px;margin-left:6px">What do these mean?</a></label><select id="f-type" data-f="type"><option value=""' + (f.type ? "" : " selected") + ">Choose type…</option>" + TYPE_GROUPS.map((g) => '<optgroup label="' + esc(g[0]) + '">' + g[1].map((t) => "<option" + (t === f.type ? " selected" : "") + ">" + esc(t) + "</option>").join("") + "</optgroup>").join("") + "</select></div>" +
-      '<div><label>Duration</label><div style="display:flex;gap:8px"><input aria-label="Minutes" inputmode="numeric" placeholder="min" data-f="min" value="' + esc(f.min) + '"><input aria-label="Seconds" inputmode="numeric" placeholder="sec" data-f="sec" value="' + esc(f.sec) + '"></div></div>' +
+      '<div><label>Duration <span class="small" style="color:var(--muted);font-weight:400">' + (done ? "· from the timer" : "(min, sec)") + '</span></label><div style="display:flex;gap:8px"><input aria-label="Minutes" inputmode="numeric" placeholder="min" data-f="min"' + (done ? ' class="fromtimer"' : "") + ' value="' + esc(f.min) + '"><input aria-label="Seconds" inputmode="numeric" placeholder="sec" data-f="sec"' + (done ? ' class="fromtimer"' : "") + ' value="' + esc(f.sec) + '"></div></div>' +
       '<div><label for="f-med">Med given</label><select id="f-med" data-f="med">' + MEDS.map((m) => "<option" + (m === f.med ? " selected" : "") + ">" + m + "</option>").join("") + "</select></div>" +
       '<div><label for="f-medname">Med name (optional)</label><input id="f-medname" maxlength="80" data-f="med_name" value="' + esc(f.med_name) + '"></div>' +
       '<div><label for="f-medtime">Med time</label><input id="f-medtime" type="time" data-f="med_time" value="' + esc(f.med_time) + '"></div></div>';
@@ -136,6 +139,7 @@ function render() {
     h += '</div></fieldset><div style="margin-top:14px"><label for="f-notes">Notes (what it looked like, how they were after)</label><textarea id="f-notes" data-f="notes" maxlength="4000">' + esc(f.notes) + "</textarea></div>";
     h += '<p class="tag" style="margin:14px 0 0">Saving this event does not notify your care team or emergency services. Entries are not monitored in real time.</p>';
     h += '<div class="row"><button class="primary" data-act="save"' + (S.saving ? " disabled" : "") + ">" + (S.saving ? "Saving…" : "Save event") + '</button><button class="ghost" data-act="cancel">Cancel</button></div></div>';
+    h += statsCard;
   }
 
   h += '<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">History</h2>' +
@@ -192,7 +196,7 @@ async function saveEvent() {
     pain_level: f.pain_level === "" ? null : parseInt(f.pain_level, 10), symptoms: f.symptoms.slice(),
     triggers: f.triggers.slice(), notes: f.notes.trim() || null
   };
-  stopListening(); stopTick(); S.timerStart = null; S.saving = true; render();
+  stopListening(); stopTick(); S.timerStart = null; S.timerDone = null; S.saving = true; render();
   const { data, error } = await sb.from("events").insert(row).select(SELECT_COLS).single();
   S.saving = false;
   if (error) return setNotice(friendly(error, "event"));
@@ -284,7 +288,7 @@ function printReport() {
 
 // ---------- events ----------
 function readForm() { if (!S.form) return; document.querySelectorAll("[data-f]").forEach((el) => { S.form[el.getAttribute("data-f")] = el.value; }); }
-function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) S.form[k] = ev.target.value; }
+function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) { S.form[k] = ev.target.value; if ((k === "min" || k === "sec") && S.timerDone != null) { S.timerDone = null; ev.target.classList.remove("fromtimer"); } } }
 document.addEventListener("input", onField);
 document.addEventListener("change", onField);
 
@@ -332,9 +336,9 @@ document.addEventListener("click", (ev) => {
     case "micdone": finishListening(); return;
     case "miccancel": cancelListening(); break;
     case "sym": { const t = b.getAttribute("data-t"), i = S.form.symptoms.indexOf(t); if (i >= 0) S.form.symptoms.splice(i, 1); else S.form.symptoms.push(t); break; }
-    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; break;
-    case "start": S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
-    case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; stopTick(); break; }
+    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; break;
+    case "start": S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
+    case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; S.timerDone = s; stopTick(); break; }
     case "trig": { const t = b.getAttribute("data-t"), i = S.form.triggers.indexOf(t); if (i >= 0) S.form.triggers.splice(i, 1); else S.form.triggers.push(t); break; }
     case "askdel": S.confirmDel = b.getAttribute("data-id"); break;
     case "nodel": S.confirmDel = null; break;

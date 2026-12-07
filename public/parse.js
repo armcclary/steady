@@ -18,8 +18,8 @@ const NUM = "(\\d+(?:\\.\\d+)?|a|an|one|two|three|four|five|six|seven|eight|nine
 const num = (w) => (w in WORDS ? WORDS[w] : parseFloat(w));
 
 const TYPE_RULES = [
-  [/eyelid|myoclonia|eye flutter|eyes? flutter|eye roll/, "Eyelid myoclonia"],
-  [/myoclonic(?! ?ia)|myoclonic jerk|\bjerks?\b|\bjerked\b|jerking (his|her|their|my) (arms?|legs?|hands?)|twitch/, "Myoclonic"],
+  [/eyelid|myoclonia|(my|myo|micro|mike|mic) ?o? ?clonia|eye flutter|eyes? flutter|eye roll/, "Eyelid myoclonia"],
+  [/myoclonic(?! ?ia)|(\bmy|\bmyo|\bmicro|\bmike|\bmic) ?o? ?clonic(?! ?ia)|\bjerks?\b|\bjerked\b|\bjerking\b|\bjerky\b|twitch/, "Myoclonic"],
   [/convuls|tonic|clonic|grand mal|shaking all over|full body|big seizure|big one/, "Convulsive (tonic-clonic)"],
   [/\bfocal\b|partial seizure/, "Focal"],
   [/absence|staring spell|stared off|zoned out|spaced out/, "Absence"],
