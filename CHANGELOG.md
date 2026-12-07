@@ -7,6 +7,8 @@ Versions start with 0 while Steady is an early prototype.
 ## 0.8.0 — December 7, 2026
 - Timer: after you tap Stop, the time stays on screen with a note that it's been filled in under Duration, and the Duration boxes are highlighted. "Start over" replaces "Start timer."
 - Voice (now marked beta): understands "jerking" and common mishearings like "my clonic" as Myoclonic (it was wrongly reading "my clonic" as convulsive), and recognizes "I let my Laconia" and similar mishearings as Eyelid myoclonia, and the listening box suggests short phrases that work best.
+- Voice on iPhone: Steady now listens in short bursts and restarts automatically, since iPhone Safari often heard nothing in the old mode.
+- New "Fill in from notes" button: dictate into Notes with your keyboard's microphone (very reliable on iPhone), then tap it to fill in the form.
 - The 30-day summary now stays visible below the form while you log an event.
 - The summary shows how many events were logged alongside the seizure count, and history marks entries that aren't counted as seizures (Unsure, and older "Other" entries).
 - iPhone: the Started date box no longer runs past the edge of the card.

@@ -136,7 +136,7 @@ function render() {
     h += "</div></fieldset>";
     h += '<fieldset><legend>Possible triggers</legend><div class="chips">';
     TRIGGERS.forEach((t) => { h += '<button type="button" class="chip" data-act="trig" data-t="' + esc(t) + '" aria-pressed="' + (f.triggers.indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
-    h += '</div></fieldset><div style="margin-top:14px"><label for="f-notes">Notes (what it looked like, how they were after)</label><textarea id="f-notes" data-f="notes" maxlength="4000">' + esc(f.notes) + "</textarea></div>";
+    h += '</div></fieldset><div style="margin-top:14px"><label for="f-notes">Notes (what it looked like, how they were after)</label><textarea id="f-notes" data-f="notes" maxlength="4000">' + esc(f.notes) + '</textarea><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px"><button type="button" class="ghost" data-act="parsenotes">Fill in from notes</button><span class="small" style="color:var(--muted)">Tip: dictate here with your keyboard’s microphone, then tap this.</span></div></div>';
     h += '<p class="tag" style="margin:14px 0 0">Saving this event does not notify your care team or emergency services. Entries are not monitored in real time.</p>';
     h += '<div class="row"><button class="primary" data-act="save"' + (S.saving ? " disabled" : "") + ">" + (S.saving ? "Saving…" : "Save event") + '</button><button class="ghost" data-act="cancel">Cancel</button></div></div>';
     h += statsCard;
@@ -212,37 +212,49 @@ async function deleteEvent(id) {
 }
 
 // ---------- voice (browser speech recognition, then on-device parsing) ----------
-let heardTimer = null;
+let heardTimer = null, heardBase = "";
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function newRec() {
+  const r = new SR();
+  r.lang = navigator.language || "en-US";
+  // iPhone Safari often returns nothing in continuous mode, so listen in short bursts there and restart
+  r.continuous = !IOS; r.interimResults = true;
+  r._done = false;
+  r.onresult = (ev) => {
+    let session = "";
+    for (let i = 0; i < ev.results.length; i++) session += (session ? " " : "") + ev.results[i][0].transcript.trim();
+    S.heard = (heardBase + " " + session).trim();
+    const el = document.querySelector(".heard"); if (el) el.textContent = S.heard;
+    clearTimeout(heardTimer); heardTimer = setTimeout(() => { if (S.listening) finishListening(); }, 8000);
+  };
+  r.onerror = (ev) => {
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { S.notice = "Microphone access is blocked for Steady. Allow it in your browser settings, or use your keyboard's microphone in Notes."; r._done = true; S.listening = false; }
+    else if (ev.error === "no-speech") { if (!IOS) S.notice = "I didn’t hear anything. Tap Speak it and try again."; }
+    else if (ev.error !== "aborted") S.notice = "Voice stopped unexpectedly. Try again, or use your keyboard's microphone in Notes.";
+  };
+  r.onend = () => {
+    const done = r._done; rec = null;
+    if (!S.listening) { if (!done) render(); return; }
+    if (IOS && !done) { heardBase = S.heard || heardBase; setTimeout(() => { if (S.listening && !rec) { try { rec = newRec(); rec.start(); } catch (e) { applyHeard(); } } }, 150); return; }
+    clearTimeout(heardTimer); applyHeard();
+  };
+  return r;
+}
 function startListening() {
   if (!SR || S.listening) return;
   try {
-    rec = new SR();
-    rec.lang = navigator.language || "en-US";
-    rec.continuous = true; rec.interimResults = true;
-    rec._done = false;
-    rec.onresult = (ev) => {
-      let all = "";
-      for (let i = 0; i < ev.results.length; i++) all += (all ? " " : "") + ev.results[i][0].transcript.trim();
-      S.heard = all;
-      const el = document.querySelector(".heard"); if (el) el.textContent = all;
-      clearTimeout(heardTimer); heardTimer = setTimeout(() => { if (S.listening) finishListening(); }, 8000);
-    };
-    rec.onerror = (ev) => {
-      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") S.notice = "Microphone access is blocked for Steady. Allow it in your browser settings, or type instead.";
-      else if (ev.error === "no-speech") S.notice = "I didn’t hear anything. Tap Speak it and try again.";
-      else if (ev.error !== "aborted") S.notice = "Voice stopped unexpectedly. You can try again or type.";
-    };
-    rec.onend = () => { clearTimeout(heardTimer); const wasDone = rec && rec._done; rec = null; if (S.listening) applyHeard(); else if (!wasDone) render(); };
-    rec.start(); S.listening = true; S.heard = "";
-  } catch (e) { console.error(e); S.listening = false; S.notice = "Voice isn’t available in this browser. You can still type."; }
+    heardBase = ""; S.heard = "";
+    rec = newRec(); rec.start(); S.listening = true;
+    clearTimeout(heardTimer); heardTimer = setTimeout(() => { if (S.listening) finishListening(); }, IOS ? 20000 : 15000);
+  } catch (e) { console.error(e); S.listening = false; S.notice = "Voice isn’t available in this browser. Use your keyboard's microphone in Notes, then tap Fill in from notes."; }
 }
-function finishListening() { if (rec) { try { rec.stop(); } catch (e) { applyHeard(); } } else applyHeard(); }
-function cancelListening() { S.listening = false; S.heard = ""; if (rec) { rec._done = true; try { rec.abort(); } catch (e) {} } }
+function finishListening() {
+  clearTimeout(heardTimer);
+  if (rec) { rec._done = true; try { rec.stop(); } catch (e) { applyHeard(); } } else applyHeard();
+}
+function cancelListening() { clearTimeout(heardTimer); S.listening = false; S.heard = ""; heardBase = ""; if (rec) { rec._done = true; try { rec.abort(); } catch (e) {} } }
 function stopListening() { if (S.listening) cancelListening(); }
-function applyHeard() {
-  S.listening = false;
-  const said = (S.heard || "").trim(); S.heard = "";
-  if (!said || !S.form) { if (!said) S.notice = S.notice || "I didn’t catch anything. Try again, a little closer to the mic."; render(); return; }
+function applyParsed(said, addToNotes) {
   const r = parseSpeech(said, S.people);
   const f = S.form;
   if (r.person_id) f.person_id = r.person_id;
@@ -254,10 +266,16 @@ function applyHeard() {
   if (r.med_time) f.med_time = r.med_time;
   r.symptoms.forEach((x) => { if (f.symptoms.indexOf(x) < 0) f.symptoms.push(x); });
   r.triggers.forEach((x) => { if (f.triggers.indexOf(x) < 0) f.triggers.push(x); });
-  f.notes = (f.notes ? f.notes.replace(/\s+$/, "") + "\n" : "") + said;
+  if (addToNotes) f.notes = (f.notes ? f.notes.replace(/\s+$/, "") + "\n" : "") + said;
   const got = Array.from(new Set(r.filled));
-  S.notice = got.length ? "Filled in " + got.join(", ") + " from what you said. Check everything, then tap Save event." : "I put what you said in Notes but couldn’t pick out the details. Fill in the rest, then save.";
+  S.notice = got.length ? "Filled in " + got.join(", ") + ". Check everything, then tap Save event." : "I couldn’t pick out the details" + (addToNotes ? ", so I put what you said in Notes" : "") + ". Fill in the rest, then save.";
   if (!f.type) S.notice += " Choose a type before saving.";
+}
+function applyHeard() {
+  S.listening = false; clearTimeout(heardTimer);
+  const said = (S.heard || "").trim(); S.heard = ""; heardBase = "";
+  if (!said || !S.form) { if (!said) S.notice = S.notice || "I didn’t catch anything. Try again, or tap Notes and use your keyboard's microphone, then tap Fill in from notes."; render(); return; }
+  applyParsed(said, true);
   render();
 }
 
@@ -336,6 +354,7 @@ document.addEventListener("click", (ev) => {
     case "micdone": finishListening(); return;
     case "miccancel": cancelListening(); break;
     case "sym": { const t = b.getAttribute("data-t"), i = S.form.symptoms.indexOf(t); if (i >= 0) S.form.symptoms.splice(i, 1); else S.form.symptoms.push(t); break; }
+    case "parsenotes": readForm(); if (S.form && (S.form.notes || "").trim()) { applyParsed(S.form.notes.trim(), false); } else { S.notice = "Type or dictate what happened in Notes first, then tap Fill in from notes."; } break;
     case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; break;
     case "start": S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
     case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; S.timerDone = s; stopTick(); break; }
