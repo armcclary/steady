@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.8.0";
+const VERSION = "0.8.1";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -44,7 +44,7 @@ function header() {
 }
 function footer() {
   return '<footer class="foot"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>' +
-    (CFG.supportEmail ? '<a href="mailto:' + esc(CFG.supportEmail) + '">Contact</a>' : "") + "<a href=\"/releases.html\">Release notes (v" + VERSION + ")</a><span class=\"tag\">© Held Legacy LLC</span></footer>" +
+    (CFG.supportEmail ? '<a href="mailto:' + esc(CFG.supportEmail) + '">Contact</a>' : "") + "<a href=\"https://www.facebook.com/profile.php?id=61597222685145\" target=\"_blank\" rel=\"noopener\">Facebook</a><a href=\"/releases.html\">Release notes (v" + VERSION + ")</a><span class=\"tag\">© Held Legacy LLC</span></footer>" +
     '<p class="tag" style="margin-top:12px">Steady is a personal seizure log. Entries are not monitored in real time, and logging an event does not notify your care team or emergency services. Steady doesn’t diagnose or give medical advice, but a clear record of what happened can help your care team with diagnosis and treatment. Call 911 if it’s someone’s first seizure, a convulsive seizure lasts over 5 minutes, seizures happen back to back, or there’s trouble breathing, or follow your care plan.</p>';
 }
 

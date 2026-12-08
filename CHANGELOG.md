@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.8.1 — December 7, 2026
+- Steady has its own Facebook page: Steady by Held Legacy. It's linked in the footer on every page and on the About page.
+
 ## 0.8.0 — December 7, 2026
 - Timer: after you tap Stop, the time stays on screen with a note that it's been filled in under Duration, and the Duration boxes are highlighted. "Start over" replaces "Start timer."
 - Voice (now marked beta): understands "jerking" and common mishearings like "my clonic" as Myoclonic (it was wrongly reading "my clonic" as convulsive), and recognizes "I let my Laconia" and similar mishearings as Eyelid myoclonia, and the listening box suggests short phrases that work best.
