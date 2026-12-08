@@ -110,3 +110,4 @@ input[type="datetime-local"],input[type="time"]{-webkit-appearance:none;appearan
 input[type="datetime-local"]::-webkit-date-and-time-value,input[type="time"]::-webkit-date-and-time-value{text-align:left}
 /* duration filled from the timer: calm static highlight, no animation */
 input.fromtimer{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.beta{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.5;vertical-align:middle}

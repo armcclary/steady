@@ -108,12 +108,12 @@ function render() {
 
   if (!S.form) {
     h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
-      (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update</button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p>" + "</div>" : "") + "</div>";
+      (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update <span class=\"beta\">Beta</span></button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p><p class=\"tag\" style=\"margin:6px 0 0\"><b>Voice is in beta and still learning.</b> Short phrases work best, like “myoclonic jerks, 10 seconds, no meds.” Always check the form before you save.</p>" + "</div>" : "") + "</div>";
     h += statsCard;
   } else {
     const f = S.form, el = S.timerStart ? Math.floor((Date.now() - S.timerStart) / 1000) : null;
     h += '<div class="card"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">New event</h2>' +
-      (SR && !S.listening ? '<button class="ghost" data-act="mic">' + icon + "Speak it <span style=\"font-size:12px;opacity:.75\">beta</span></button>" : "") + "</div>";
+      (SR && !S.listening ? '<button class="ghost" data-act="mic">' + icon + "Speak it <span class=\"beta\">Beta</span></button>" : "") + "</div>";
     if (S.listening) {
       h += '<div class="timer listening" style="flex-direction:column;align-items:stretch;border:1px solid var(--warn)"><div><b style="color:var(--warn)">● Listening</b> <span class="small" style="color:var(--muted)">Tell me what happened, then tap Done. Voice is still learning: short phrases work best, like “myoclonic jerks, 10 seconds, no meds.”</span></div>' +
         '<div class="heard notes" aria-live="polite" style="min-height:44px">' + esc(S.heard || "") + "</div>" +
