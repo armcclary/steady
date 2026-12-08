@@ -89,8 +89,8 @@ header.brand{align-items:flex-start;margin-bottom:26px}
 /* site menu */
 .sitenav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px;margin-bottom:18px;border-bottom:1px solid var(--line);position:relative}
 .navbrand{font-weight:800;font-size:19px;letter-spacing:-.01em;color:var(--text);text-decoration:none;min-height:44px;display:flex;align-items:center}
-.navlinks{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.navlinks a,.navdrop a{color:var(--text);text-decoration:none;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;align-items:center;font-size:15px}
+.navlinks{display:flex;align-items:center;gap:0;flex-wrap:nowrap}
+.navlinks a,.navdrop a{color:var(--text);text-decoration:none;padding:10px 7px;border-radius:10px;min-height:44px;display:flex;align-items:center;font-size:15px;white-space:nowrap}
 .navlinks a:hover,.navdrop a:hover{background:var(--panel)}
 .sitenav a[aria-current="page"]{color:var(--accent);background:var(--panel)}
 .sitenav a.navsupport{border:1px solid var(--accent);color:var(--accent);margin-left:6px}
@@ -101,7 +101,7 @@ header.brand{align-items:flex-start;margin-bottom:26px}
 .navmenu[open] summary{background:var(--panel)}
 .navdrop{position:absolute;right:0;top:calc(100% - 6px);z-index:20;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:210px;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .navdrop a.navsupport{margin:6px 0 0}
-@media (max-width:780px){.navlinks{display:none}.navmenu{display:block}}
+@media (max-width:800px){.navlinks{display:none}.navmenu{display:block}}
 .foot{border-top:1px solid var(--line);padding-top:16px}
 
 /* iPhone: keep date and time boxes inside the card */
@@ -111,3 +111,5 @@ input[type="datetime-local"]::-webkit-date-and-time-value,input[type="time"]::-w
 /* duration filled from the timer: calm static highlight, no animation */
 input.fromtimer{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .beta{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.5;vertical-align:middle}
+label.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:15px;color:var(--text);cursor:pointer;min-height:44px}
+label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;flex:none;accent-color:var(--accent)}

@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.8.1";
+const VERSION = "0.9.0";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -37,7 +37,7 @@ function friendly(err, what) {
 
 // ---------- rendering ----------
 function header() {
-  return '<nav class="sitenav" aria-label="Steady"><a class="navbrand" href="/">Steady</a><div class="navlinks"><a href="/" aria-current="page">Home</a><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div><details class="navmenu"><summary>Menu</summary><div class="navdrop"><a href="/" aria-current="page">Home</a><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div></details></nav>' + '<header class="brand"><div><div class="brandrow"><h1 class="wordmark">Steady</h1><span class="earlyproto">Early prototype</span></div>' +
+  return '<nav class="sitenav" aria-label="Steady"><a class="navbrand" href="/">Steady</a><div class="navlinks"><a href="/" aria-current="page">Home</a><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/community.html">Community</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div><details class="navmenu"><summary>Menu</summary><div class="navdrop"><a href="/" aria-current="page">Home</a><a href="/about.html">About</a><a href="/seizure-types.html">Seizure types</a><a href="/printables.html">Free printables</a><a href="/community.html">Community</a><a href="/roadmap.html">Roadmap</a><a class="navsupport" href="/support.html">Support</a></div></details></nav>' + '<header class="brand"><div><div class="brandrow"><h1 class="wordmark">Steady</h1><span class="earlyproto">Early prototype</span></div>' +
     '<div class="subtitle">A seizure logging app</div></div>' +
     (S.user ? '<div class="topbar"><button class="ghost small" data-act="account">Account</button></div>' : "") +
     "</header>";
@@ -65,6 +65,7 @@ function render() {
       h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
       h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in link. No password needed.</p>' +
         '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
+        '<label class="check"><input type="checkbox" id="signupdates"' + (S.wantUpdates ? " checked" : "") + '> Email me Steady updates (new tools and important changes, a few times a year)</label>' +
         '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Send sign-in link") + "</button></div></form>" +
         '<p class="tag" style="margin-top:14px">By signing in you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>';
     }
@@ -73,6 +74,8 @@ function render() {
 
   if (S.view === "account") {
     h += '<div class="card"><h2>Account</h2><p>Signed in as <b>' + esc(S.user && S.user.email) + "</b></p>" +
+      '<label class="check"><input type="checkbox" id="emailupdates"' + (S.user && S.user.user_metadata && S.user.user_metadata.email_updates ? " checked" : "") + (S.busy ? " disabled" : "") + '> Email me Steady updates</label>' +
+      '<p class="tag" style="margin:4px 0 12px">New tools and important changes, a few times a year. Uncheck any time. We’ll still email you about your account and important changes to Steady, as the <a href="/privacy.html">Privacy Policy</a> says.</p>' +
       '<div class="row"><button class="ghost" data-act="home">Back to log</button><button class="ghost" data-act="signout">Sign out</button></div></div>';
     h += '<div class="card"><h2>Delete account</h2><p class="empty">This permanently deletes your account and every event and name you’ve logged. It can’t be undone. Export your CSVs first if you want a copy.</p>';
     h += S.confirmAccountDelete
@@ -309,6 +312,17 @@ function readForm() { if (!S.form) return; document.querySelectorAll("[data-f]")
 function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) { S.form[k] = ev.target.value; if ((k === "min" || k === "sec") && S.timerDone != null) { S.timerDone = null; ev.target.classList.remove("fromtimer"); } } }
 document.addEventListener("input", onField);
 document.addEventListener("change", onField);
+document.addEventListener("change", (ev) => {
+  if (ev.target.id === "signupdates") { S.wantUpdates = ev.target.checked; return; }
+  if (ev.target.id !== "emailupdates" || !sb) return;
+  const on = ev.target.checked; S.busy = true; S.notice = ""; render();
+  sb.auth.updateUser({ data: { email_updates: on, email_updates_at: new Date().toISOString() } }).then(({ data, error }) => {
+    S.busy = false;
+    if (error) { console.error(error); return setNotice("Couldn’t save that. Check your connection and try again."); }
+    if (data && data.user) S.user = data.user;
+    setNotice(on ? "You’re signed up for Steady updates." : "You won’t get Steady update emails.");
+  });
+});
 
 document.addEventListener("submit", (ev) => {
   ev.preventDefault();
@@ -317,7 +331,9 @@ document.addEventListener("submit", (ev) => {
     const email = document.getElementById("email").value.trim();
     if (!email) return;
     S.email = email; S.busy = true; S.notice = ""; render();
-    sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } }).then(({ error }) => {
+    const opts = { emailRedirectTo: location.origin + "/" };
+    if (S.wantUpdates) opts.data = { email_updates: true, email_updates_at: new Date().toISOString() };
+    sb.auth.signInWithOtp({ email, options: opts }).then(({ error }) => {
       S.busy = false;
       if (error) { console.error(error); return setNotice(/rate/i.test(error.message || "") ? "Too many sign-in emails just now. Wait a minute and try again." : "Couldn’t send the email. Check the address and try again."); }
       S.view = "sent"; render();

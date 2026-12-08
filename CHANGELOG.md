@@ -4,6 +4,13 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.9.0 — December 8, 2026
+- New Community page: follow Steady on Facebook, find the private parent group, read the group guidelines and see what's planned for connecting with other parents.
+- Community is now in the top menu on every page.
+- New "Email me Steady updates" choice, off unless you turn it on. Check it when you sign in or any time under Account, and uncheck it whenever you like.
+- The Privacy page explains the optional update emails.
+- Voice is clearly marked Beta before you try it: the "Speak an update" button has a Beta badge, with a note that it's still learning and tips for what works best.
+
 ## 0.8.1 — December 7, 2026
 - Steady has its own Facebook page: Steady by Held Legacy. It's linked in the footer on every page and on the About page.
 
