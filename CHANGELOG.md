@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.9.2 — December 8, 2026
+- Steady has a new contact address: hello@heldlegacy.com. Every Contact link and email link on the site now uses it.
+
 ## 0.9.1 — December 8, 2026
 - Signing in is more reliable. Sign-in emails now come from Steady's own address and include a code you can type in on any phone, computer or browser. The link still works too.
 - If a sign-in link doesn't work, Steady now tells you and asks for the code instead of quietly sending you back to the start.

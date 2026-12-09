@@ -5,5 +5,5 @@
 window.STEADY_CONFIG = {
   supabaseUrl: "https://rtlvaxqlyvibkmunkkvu.supabase.co",
   supabaseAnonKey: "sb_publishable_coJnEabkhZA8T2aGkpSzhQ_ngtcuzj_",
-  supportEmail: "heldlegacy@gmail.com"
+  supportEmail: "hello@heldlegacy.com"
 };
