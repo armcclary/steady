@@ -113,3 +113,6 @@ input.fromtimer{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) in
 .beta{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.5;vertical-align:middle}
 label.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:15px;color:var(--text);cursor:pointer;min-height:44px}
 label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;flex:none;accent-color:var(--accent)}
+.warnline{border:1px solid var(--warn);color:var(--text);border-radius:10px;padding:10px 12px;margin:0 0 12px;text-align:left}
+.otpform{text-align:left;margin:14px 0 0}
+#otpcode{font-size:22px;letter-spacing:6px;text-align:center}

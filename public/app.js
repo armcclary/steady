@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.9.0";
+const VERSION = "0.9.1";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -60,7 +60,12 @@ function render() {
   if (S.view === "signin" || S.view === "sent") {
     h += '<div class="card center">';
     if (S.view === "sent") {
-      h += '<h2>Check your email</h2><p>We sent a sign-in link to <b>' + esc(S.email) + '</b>. Open it on this device to finish signing in.</p><button class="link" data-act="back">Use a different email</button>';
+      h += '<h2>Check your email</h2>' + (S.linkFailed ? '<p class="warnline">That sign-in link didn’t work here. This often happens when the email opens in a different app or browser. Enter the code from the email instead.</p>' : "") +
+        (S.email ? '<p>We sent a sign-in email to <b>' + esc(S.email) + '</b>.</p>' : "") +
+        '<form id="otp" class="otpform"><label for="otpcode">Enter the code from the email</label><input id="otpcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="123456"' + (S.busy ? " disabled" : "") + '>' +
+        (S.email ? "" : '<label for="otpemail" style="margin-top:10px">Your email</label><input id="otpemail" type="email" autocomplete="email" required>') +
+        '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + '>Sign in</button></div></form>' +
+        '<p class="tag" style="margin-top:14px">Or tap the link in the email. It works best on the same phone or computer, in the same browser you used here. Can’t find it? Check spam.</p><button class="link" data-act="back">Send a new email</button>';
     } else {
       h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
       h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in link. No password needed.</p>' +
@@ -338,6 +343,17 @@ document.addEventListener("submit", (ev) => {
       if (error) { console.error(error); return setNotice(/rate/i.test(error.message || "") ? "Too many sign-in emails just now. Wait a minute and try again." : "Couldn’t send the email. Check the address and try again."); }
       S.view = "sent"; render();
     });
+  } else if (id === "otp") {
+    const token = document.getElementById("otpcode").value.replace(/\D/g, "");
+    const em = S.email || (document.getElementById("otpemail") ? document.getElementById("otpemail").value.trim() : "");
+    if (!em) return;
+    if (token.length < 6) return setNotice("Enter the code from your email. It’s at least 6 digits.");
+    S.email = em; S.busy = true; S.notice = ""; render();
+    sb.auth.verifyOtp({ email: em, token, type: "email" }).then(({ error }) => {
+      S.busy = false;
+      if (error) { console.error(error); return setNotice(/expired/i.test(error.message || "") ? "That code has expired or was already used. Tap “Send a new email” to get a new one." : "That code didn’t work. Check the digits and try again."); }
+      S.linkFailed = false; S.notice = ""; render();
+    });
   } else if (id === "addfirst") addPerson(document.getElementById("firstname").value);
   else if (id === "addperson") addPerson(document.getElementById("newname").value);
 });
@@ -347,7 +363,7 @@ document.addEventListener("click", (ev) => {
   const a = b.getAttribute("data-act");
   readForm();
   switch (a) {
-    case "back": S.view = "signin"; break;
+    case "back": S.view = "signin"; S.linkFailed = false; S.notice = ""; break;
     case "account": S.view = "account"; S.notice = ""; S.confirmAccountDelete = false; break;
     case "home": S.view = "app"; break;
     case "signout": sb.auth.signOut(); return;
@@ -391,6 +407,8 @@ function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 // ---------- start ----------
 async function start() {
   if (!CFG.supabaseUrl || /YOUR-/.test(CFG.supabaseUrl + CFG.supabaseAnonKey)) { S.view = "setup"; render(); return; }
+  const qp = new URLSearchParams(location.search), hp = new URLSearchParams(location.hash.slice(1));
+  const cameFromLink = qp.has("code") || qp.has("error") || hp.has("error") || qp.has("error_description") || hp.has("error_description");
   sb = createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" } });
   sb.auth.onAuthStateChange((event, session) => {
     const u = session ? session.user : null;
@@ -400,7 +418,11 @@ async function start() {
     if (changed) { S.view = "loading"; render(); setTimeout(loadData, 0); }
   });
   const { data } = await sb.auth.getSession();
-  if (!data.session) { S.view = "signin"; render(); }
+  if (cameFromLink) { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+  if (!data.session) {
+    if (cameFromLink) { S.linkFailed = true; S.view = "sent"; } else S.view = "signin";
+    render();
+  }
 }
 start();
 
