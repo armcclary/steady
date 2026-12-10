@@ -12,7 +12,7 @@ const S = {
   form: null, timerStart: null, timerDone: null, saving: false,
   notice: "", confirmDel: null, adding: false, busy: false,
   listening: false, heard: "", confirmAccountDelete: false,
-  quick: null, quickToSave: false, quickConfirmDiscard: false, fromQuick: false
+  quick: null, quickToSave: false, quickConfirmDiscard: false, fromQuick: false, quickStale: false, quickEditDur: false
 };
 let sb = null, tick = null, rec = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -36,8 +36,16 @@ const QKEY = "steady_quick";
 const SEEN = ["Shaking or convulsing", "Stiffening", "Jerking or twitching", "Staring / not responding", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Lips or face turning blue", "Injury"];
 function loadQuick() { try { const q = JSON.parse(localStorage.getItem(QKEY) || "null"); return q && q.start ? q : null; } catch (e) { return null; } }
 function saveQuick() { try { if (S.quick) localStorage.setItem(QKEY, JSON.stringify(S.quick)); else localStorage.removeItem(QKEY); } catch (e) {} }
-function clearQuick() { S.quick = null; S.quickToSave = false; S.quickConfirmDiscard = false; saveQuick(); }
-function quickSecs() { const q = S.quick; if (!q) return 0; return Math.floor(((q.end || Date.now()) - q.start) / 1000); }
+function clearQuick() { S.quick = null; S.quickToSave = false; S.quickConfirmDiscard = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); }
+function quickSecs() { const q = S.quick; if (!q) return 0; if (q.end && q.dur != null) return q.dur; return Math.floor(((q.end || Date.now()) - q.start) / 1000); }
+// If someone comes back to a timer that has been running a long time, ask instead of assuming.
+function agoText(secs) { const m = Math.round(secs / 60); if (m < 60) return m + " minutes ago"; const h = Math.round(m / 6) / 10; return "about " + h + (h === 1 ? " hour" : " hours") + " ago"; }
+const quickUnknown = (q) => q.endedLate && !q.dur;
+function checkStale() {
+  const q = S.quick;
+  if (q && !q.end && !q.staleOk && Date.now() - q.start > 10 * 60 * 1000) { if (!S.quickStale) { S.quickStale = true; render(); } }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkStale(); });
 function quickNotes(q) {
   const parts = [];
   if (q.seen && q.seen.length) parts.push("Seen: " + q.seen.join(", ") + ".");
@@ -50,7 +58,8 @@ function adoptQuick() {
   const q = S.quick; if (!q || !S.people.length) return false;
   S.form = newForm();
   S.form.when = localInput(new Date(q.start));
-  if (q.end) { const t = quickSecs(); S.form.min = String(Math.floor(t / 60)); S.form.sec = String(t % 60); S.timerDone = t; S.timerStart = null; }
+  if (q.end && quickUnknown(q)) { S.timerStart = null; S.timerDone = null; }
+  else if (q.end) { const t = quickSecs(); S.form.min = String(Math.floor(t / 60)); S.form.sec = String(t % 60); S.timerDone = t; S.timerStart = null; }
   else { S.timerStart = q.start; S.timerDone = null; startTick(); }
   if ((q.seen || []).indexOf("Injury") >= 0) S.form.symptoms.push("Injury");
   S.form.notes = quickNotes(q);
@@ -66,10 +75,19 @@ function quick911(secs) {
 function quickView() {
   const q = S.quick, running = !q.end, secs = quickSecs();
   let h = '<div class="card quick">';
-  h += '<div class="qhead"><div><div class="clock qclock">' + fmtDur(secs) + '</div><small style="color:var(--muted)" aria-live="polite">' +
-    (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + ".") +
+  if (running && S.quickStale) {
+    h += '<div class="qstale" role="alert"><b>Is this still going?</b> This timer started at ' + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ", " + esc(agoText(secs)) + "." +
+      '<div class="row"><button class="primary" data-act="qstill">Yes, keep timing</button><button class="ghost" data-act="qended">No, it already ended</button></div>' +
+      '<button class="link" data-act="qrestart">Start a new timer instead</button></div>';
+  }
+  h += '<div class="qhead"><div><div class="clock qclock">' + (!running && quickUnknown(q) ? "—" : fmtDur(secs)) + '</div><small style="color:var(--muted)" aria-live="polite">' +
+    (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends. It keeps running if you leave this screen." : (quickUnknown(q) ? "Stopped. Enter about how long it lasted below. Started " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + "." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + ".")) +
     "</small></div>" + (running ? '<button class="primary qstop" data-act="qstop">Stop timer</button>' : "") + "</div>";
   if (!running) {
+    if (S.quickEditDur) {
+      const t = quickSecs();
+      h += '<div class="qdur"><label>' + (q.endedLate ? "About how long did it last?" : "How long did it last?") + '</label><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input aria-label="Minutes" inputmode="numeric" data-q="min" placeholder="0" value="' + (quickUnknown(q) ? "" : Math.floor(t / 60)) + '"><span>min</span><input aria-label="Seconds" inputmode="numeric" data-q="sec" placeholder="0" value="' + (quickUnknown(q) ? "" : t % 60) + '"><span>sec</span><button class="ghost" data-act="qdurdone">Done</button></div></div>';
+    } else h += '<div style="margin:-6px 0 12px"><button class="link" data-act="qfixdur">Fix how long it lasted</button></div>';
     h += '<div class="qsave"><button class="primary big" data-act="qsave">Save this to Steady</button>' +
       '<p class="tag" style="margin:8px 0 0">It’s kept only on this device for now. Save it to keep it in your log and share it with the doctor, or take a screenshot of this page to show them. You can still add details below.</p></div>';
   }
@@ -381,7 +399,15 @@ function printReport() {
 
 // ---------- events ----------
 function readForm() { if (!S.form) return; document.querySelectorAll("[data-f]").forEach((el) => { S.form[el.getAttribute("data-f")] = el.value; }); }
-document.addEventListener("input", (ev) => { if (ev.target.id === "q-notes" && S.quick) { S.quick.notes = ev.target.value; saveQuick(); } });
+document.addEventListener("input", (ev) => {
+  if (ev.target.id === "q-notes" && S.quick) { S.quick.notes = ev.target.value; saveQuick(); }
+  const dq = ev.target.getAttribute && ev.target.getAttribute("data-q");
+  if (dq && S.quick) {
+    const box = ev.target.closest(".qdur"), m = parseInt(box.querySelector('[data-q="min"]').value, 10) || 0, sc = parseInt(box.querySelector('[data-q="sec"]').value, 10) || 0;
+    S.quick.dur = Math.max(0, m * 60 + sc); saveQuick();
+    const c = document.querySelector(".qclock"); if (c) c.textContent = fmtDur(S.quick.dur);
+  }
+});
 function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) { S.form[k] = ev.target.value; if ((k === "min" || k === "sec") && S.timerDone != null) { S.timerDone = null; ev.target.classList.remove("fromtimer"); } } }
 document.addEventListener("input", onField);
 document.addEventListener("change", onField);
@@ -457,12 +483,16 @@ document.addEventListener("click", (ev) => {
     case "parsenotes": readForm(); if (S.form && (S.form.notes || "").trim()) { applyParsed(S.form.notes.trim(), false); } else { S.notice = "Type or dictate what happened in Notes first, then tap Fill in from notes."; } break;
     case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; S.notice = "Your timed event is still saved on this device. It’ll fill in again next time you open Log an event."; } break;
     case "openstart": S.form = newForm(); S.notice = ""; S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
-    case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
+    case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
     case "qstop": if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); window.scrollTo(0, 0); break;
     case "qseen": { const t = b.getAttribute("data-t"), arr = S.quick.seen || (S.quick.seen = []), i = arr.indexOf(t); if (i >= 0) arr.splice(i, 1); else arr.push(t); saveQuick(); break; }
     case "qsave": S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
     case "qback": S.quickToSave = false; break;
-    case "qrestart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; saveQuick(); startQuickTick(); break;
+    case "qstill": if (S.quick) { S.quick.staleOk = true; saveQuick(); } S.quickStale = false; break;
+    case "qended": if (S.quick) { S.quick.end = Date.now(); S.quick.endedLate = true; S.quick.dur = 0; saveQuick(); } S.quickStale = false; S.quickEditDur = true; stopQuickTick(); window.scrollTo(0, 0); break;
+    case "qfixdur": S.quickEditDur = true; break;
+    case "qdurdone": S.quickEditDur = false; break;
+    case "qrestart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); break;
     case "qaskdiscard": S.quickConfirmDiscard = true; break;
     case "qkeep": S.quickConfirmDiscard = false; break;
     case "qdiscard": clearQuick(); stopQuickTick(); S.notice = "Discarded."; break;
@@ -495,7 +525,7 @@ function stopQuickTick() { if (qtick) { clearInterval(qtick); qtick = null; } }
 // ---------- start ----------
 async function start() {
   S.quick = loadQuick();
-  if (S.quick && !S.quick.end) startQuickTick();
+  if (S.quick && !S.quick.end) { startQuickTick(); checkStale(); }
   if (!CFG.supabaseUrl || /YOUR-/.test(CFG.supabaseUrl + CFG.supabaseAnonKey)) { S.view = "setup"; render(); return; }
   const qp = new URLSearchParams(location.search), hp = new URLSearchParams(location.hash.slice(1));
   const cameFromLink = qp.has("code") || qp.has("error") || hp.has("error") || qp.has("error_description") || hp.has("error_description");
