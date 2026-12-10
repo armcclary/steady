@@ -8,6 +8,7 @@ Versions start with 0 while Steady is an early prototype.
 - New: Start timer, no account needed. Open Steady and tap one button to time a seizure, tap what you're seeing, and jot quick notes. When-to-call-911 guidance stays on screen, and after 5 minutes it says so clearly, with no flashing. Everything stays on your device until you choose to save it to your log.
 - Signed in? A new "Seizure happening? Start timer now" button starts timing in one tap.
 - "Even small things count" tips on the home screen and a "You're the best observer" note on the Seizure types page, with more on absence and focal seizures.
+- The About page shares why Steady has its own timer.
 - Steady's wording now includes everyone: parents, partners, caregivers and people tracking their own seizures.
 - Sign-in now says "code" and asks for the 8-digit code from your email.
 - The Privacy page explains how the no-account timer keeps things on your device.
