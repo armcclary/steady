@@ -33,7 +33,7 @@ function setNotice(msg) { S.notice = msg; render(); }
 
 // ---------- quick timer (works without signing in; kept only on this device) ----------
 const QKEY = "steady_quick";
-const SEEN = ["Shaking or convulsing", "Stiffening", "Jerking (one part of the body)", "Staring / not responding", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Lips or face turning blue", "Injury"];
+const SEEN = ["Shaking or convulsing", "Stiffening", "Jerking or twitching", "Staring / not responding", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Lips or face turning blue", "Injury"];
 function loadQuick() { try { const q = JSON.parse(localStorage.getItem(QKEY) || "null"); return q && q.start ? q : null; } catch (e) { return null; } }
 function saveQuick() { try { if (S.quick) localStorage.setItem(QKEY, JSON.stringify(S.quick)); else localStorage.removeItem(QKEY); } catch (e) {} }
 function clearQuick() { S.quick = null; S.quickToSave = false; S.quickConfirmDiscard = false; saveQuick(); }
