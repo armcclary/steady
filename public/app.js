@@ -69,13 +69,16 @@ function quickView() {
   h += '<div class="qhead"><div><div class="clock qclock">' + fmtDur(secs) + '</div><small style="color:var(--muted)" aria-live="polite">' +
     (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + ".") +
     "</small></div>" + (running ? '<button class="primary qstop" data-act="qstop">Stop timer</button>' : "") + "</div>";
+  if (!running) {
+    h += '<div class="qsave"><button class="primary big" data-act="qsave">Save this to Steady</button>' +
+      '<p class="tag" style="margin:8px 0 0">It’s kept only on this device for now. Save it to keep it in your log and share it with the doctor, or take a screenshot of this page to show them. You can still add details below.</p></div>';
+  }
   if (running || secs >= 300) h += quick911(secs);
   h += '<fieldset><legend>What are you seeing? <span class="small" style="color:var(--muted);font-weight:400">· optional, tap any</span></legend><div class="chips">';
   SEEN.forEach((t) => { h += '<button type="button" class="chip" data-act="qseen" data-t="' + esc(t) + '" aria-pressed="' + ((q.seen || []).indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
   h += '</div></fieldset><div style="margin-top:12px"><label for="q-notes">Quick notes <span class="small" style="color:var(--muted);font-weight:400">· optional</span></label><textarea id="q-notes" maxlength="2000" placeholder="Anything you want to remember">' + esc(q.notes || "") + "</textarea></div>";
   if (!running) {
-    h += '<p class="tag" style="margin:12px 0 0">This is kept only on this device. Save it to Steady to keep it in your log and share it with the doctor, or take a screenshot of this page to show them.</p>';
-    h += '<div class="row"><button class="primary" data-act="qsave">Save this to Steady</button><button class="ghost" data-act="qrestart">Start a new timer</button></div>';
+    h += '<div class="row"><button class="ghost" data-act="qrestart">Start a new timer</button></div>';
     h += S.quickConfirmDiscard
       ? '<div class="row"><button class="danger-btn" data-act="qdiscard">Yes, discard it</button><button class="ghost" data-act="qkeep">Keep it</button></div>'
       : '<div><button class="link" data-act="qaskdiscard">Discard</button></div>';

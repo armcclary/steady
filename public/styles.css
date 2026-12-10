@@ -130,3 +130,4 @@ label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;f
 .observer{border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 22px;line-height:1.55}
 .observer b{color:var(--accent)}
 .observer-tip{margin:-4px 0 16px;line-height:1.5}
+.qsave{margin:0 0 16px}
