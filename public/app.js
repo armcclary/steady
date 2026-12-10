@@ -12,7 +12,7 @@ const S = {
   form: null, timerStart: null, timerDone: null, saving: false,
   notice: "", confirmDel: null, adding: false, busy: false,
   listening: false, heard: "", confirmAccountDelete: false,
-  quick: null, quickToSave: false, quickConfirmDiscard: false, fromQuick: false, quickStale: false, quickEditDur: false
+  quick: null, quickToSave: false, quickConfirmDiscard: false, fromQuick: false, quickStale: false, quickEditDur: false, quickOpen: false
 };
 let sb = null, tick = null, rec = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -66,6 +66,16 @@ function adoptQuick() {
   S.fromQuick = true; S.quickToSave = false;
   S.notice = "Your timed event is filled in. Choose who it was for and the type, then tap Save event.";
   return true;
+}
+function quickBanner(signedIn) {
+  const q = S.quick; if (!q || !q.end) return "";
+  const when = new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const len = quickUnknown(q) ? "" : " (" + fmtDur(quickSecs()) + ")";
+  let h = '<div class="qbanner" role="status"><b>You have an unsaved timer</b> from ' + esc(when) + esc(len) + ".";
+  h += S.quickConfirmDiscard
+    ? ' <span>Discard it for good?</span><div class="row"><button class="danger-btn" data-act="qdiscard">Yes, discard it</button><button class="ghost" data-act="qkeep">Keep it</button></div>'
+    : '<div class="row"><button class="primary" data-act="' + (signedIn ? "qadopt" : "qview") + '">' + (signedIn ? "Add it to the log" : "View or save it") + '</button><button class="ghost" data-act="qaskdiscard">Discard</button></div>' + (signedIn ? "" : '<small>Starting a new timer replaces it.</small>');
+  return h + "</div>";
 }
 function quick911(secs) {
   const long = secs >= 300;
@@ -131,7 +141,7 @@ function render() {
   if (S.view === "loading") { app.innerHTML = h + '<p class="empty">Opening Steady…</p>'; return; }
   if (S.view === "setup") { app.innerHTML = h + '<div class="card"><h2>Almost there</h2><p class="empty">Add your Supabase project URL and key to <b>config.js</b>, then reload.</p></div>'; return; }
 
-  if ((S.view === "signin" || S.view === "sent") && S.quick && !S.quickToSave) {
+  if ((S.view === "signin" || S.view === "sent") && S.quick && !S.quickToSave && (!S.quick.end || S.quickOpen)) {
     app.innerHTML = h + quickView() + footer(); return;
   }
   if (S.view === "signin" || S.view === "sent") {
@@ -145,7 +155,7 @@ function render() {
         '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + '>Sign in</button></div></form>' +
         '<p class="tag" style="margin-top:14px">The email also has a sign-in link, which works best on the same phone or computer and in the same browser you used here. Can’t find the email? Check spam. It comes from signin@mail.heldlegacy.com.</p><button class="link" data-act="back">Send a new email</button>';
     } else {
-      h = h.replace('<div class="card center">', (S.quickToSave ? "" : '<div class="card quickstart"><h2>Seizure happening now?</h2><p class="qwith">We’re here with you.</p><button class="primary big" data-act="qstart">Start timer</button><p class="tag" style="margin:10px 0 0">No account needed. It times the seizure and keeps quick notes on this phone or computer. Nothing is sent anywhere unless you choose to save it.</p></div>') + '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
+      h = h.replace('<div class="card center">', (S.quickToSave ? "" : '<div class="card quickstart"><h2>Seizure happening now?</h2><p class="qwith">We’re here with you.</p><button class="primary big" data-act="qstart">Start timer</button><p class="tag" style="margin:10px 0 0">No account needed. It times the seizure and keeps quick notes on this phone or computer. Nothing is sent anywhere unless you choose to save it.</p></div>' + quickBanner(false)) + '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
       h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in code. No password needed.</p>' +
         '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
         '<label class="check"><input type="checkbox" id="signupdates"' + (S.wantUpdates ? " checked" : "") + '> Email me Steady updates (new tools and important changes, a few times a year)</label>' +
@@ -193,6 +203,7 @@ function render() {
   if (S.adding) h += '<form id="addperson" class="card" style="display:flex;gap:8px"><label class="sr" for="newname">Name</label><input id="newname" maxlength="40" placeholder="Name" required><button class="primary" type="submit">Add</button><button class="ghost" type="button" data-act="addcancel">Cancel</button></form>';
 
   if (!S.form) {
+    h += quickBanner(true);
     h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
       '<button class="ghost big" style="margin-top:10px" data-act="openstart">Seizure happening? Start timer now</button>' +
       (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update <span class=\"beta\">Beta</span></button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p><p class=\"tag\" style=\"margin:6px 0 0\"><b>Voice is in beta and still learning.</b> Short phrases work best, like “myoclonic jerks, 10 seconds, no meds.” Always check the form before you save.</p>" + "</div>" : "") + "</div>";
@@ -259,7 +270,7 @@ async function loadData() {
   S.people = pr.data; S.events = ev.data;
   if (!S.people.some((x) => x.id === S.personId)) S.personId = S.people[0] ? S.people[0].id : null;
   S.view = "app";
-  if (S.quick && !S.form) adoptQuick();
+  if (S.quick && !S.form && (!S.quick.end || S.quick.wantSave)) adoptQuick();
   render();
 }
 
@@ -271,7 +282,7 @@ async function addPerson(name) {
   S.busy = false;
   if (error) return setNotice(friendly(error, "name"));
   S.people.push(data); S.personId = data.id; S.adding = false; S.notice = "";
-  if (S.quick && !S.form) adoptQuick();
+  if (S.quick && !S.form && (!S.quick.end || S.quick.wantSave)) adoptQuick();
   render();
 }
 
@@ -474,28 +485,30 @@ document.addEventListener("click", (ev) => {
     case "person": S.personId = b.getAttribute("data-id"); if (S.form) S.form.person_id = S.personId; break;
     case "addperson": S.adding = true; render(); { const n = document.getElementById("newname"); if (n) n.focus(); } return;
     case "addcancel": S.adding = false; break;
-    case "open": S.notice = ""; if (!(S.quick && adoptQuick())) S.form = newForm(); break;
+    case "open": S.notice = ""; S.form = newForm(); break;
     case "openvoice": S.form = newForm(); S.notice = ""; startListening(); break;
     case "mic": S.notice = ""; startListening(); break;
     case "micdone": finishListening(); return;
     case "miccancel": cancelListening(); break;
     case "sym": { const t = b.getAttribute("data-t"), i = S.form.symptoms.indexOf(t); if (i >= 0) S.form.symptoms.splice(i, 1); else S.form.symptoms.push(t); break; }
     case "parsenotes": readForm(); if (S.form && (S.form.notes || "").trim()) { applyParsed(S.form.notes.trim(), false); } else { S.notice = "Type or dictate what happened in Notes first, then tap Fill in from notes."; } break;
-    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; S.notice = "Your timed event is still saved on this device. It’ll fill in again next time you open Log an event."; } break;
+    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; if (S.quick) { S.quick.wantSave = false; saveQuick(); } S.notice = "Your timer is still saved on this device. You can add it to the log or discard it from the home screen."; } break;
     case "openstart": S.form = newForm(); S.notice = ""; S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
     case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
-    case "qstop": if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); window.scrollTo(0, 0); break;
+    case "qstop": S.quickOpen = true; if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); window.scrollTo(0, 0); break;
     case "qseen": { const t = b.getAttribute("data-t"), arr = S.quick.seen || (S.quick.seen = []), i = arr.indexOf(t); if (i >= 0) arr.splice(i, 1); else arr.push(t); saveQuick(); break; }
-    case "qsave": S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
-    case "qback": S.quickToSave = false; break;
+    case "qsave": if (S.quick) { S.quick.wantSave = true; saveQuick(); } S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
+    case "qback": S.quickToSave = false; S.quickOpen = true; break;
+    case "qview": S.quickOpen = true; S.quickConfirmDiscard = false; window.scrollTo(0, 0); break;
+    case "qadopt": adoptQuick(); window.scrollTo(0, 0); break;
     case "qstill": if (S.quick) { S.quick.staleOk = true; saveQuick(); } S.quickStale = false; break;
-    case "qended": if (S.quick) { S.quick.end = Date.now(); S.quick.endedLate = true; S.quick.dur = 0; saveQuick(); } S.quickStale = false; S.quickEditDur = true; stopQuickTick(); window.scrollTo(0, 0); break;
+    case "qended": S.quickOpen = true; if (S.quick) { S.quick.end = Date.now(); S.quick.endedLate = true; S.quick.dur = 0; saveQuick(); } S.quickStale = false; S.quickEditDur = true; stopQuickTick(); window.scrollTo(0, 0); break;
     case "qfixdur": S.quickEditDur = true; break;
     case "qdurdone": S.quickEditDur = false; break;
     case "qrestart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); break;
     case "qaskdiscard": S.quickConfirmDiscard = true; break;
     case "qkeep": S.quickConfirmDiscard = false; break;
-    case "qdiscard": clearQuick(); stopQuickTick(); S.notice = "Discarded."; break;
+    case "qdiscard": clearQuick(); stopQuickTick(); S.quickOpen = false; S.notice = "Discarded."; break;
     case "start": S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
     case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; S.timerDone = s; stopTick(); break; }
     case "trig": { const t = b.getAttribute("data-t"), i = S.form.triggers.indexOf(t); if (i >= 0) S.form.triggers.splice(i, 1); else S.form.triggers.push(t); break; }

@@ -136,3 +136,7 @@ label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;f
 .qstale .row{margin-top:10px}
 .qdur{background:var(--panel2);border-radius:12px;padding:12px 14px;margin-bottom:14px}
 .qdur input{width:72px}
+.qbanner{border:1px solid var(--warn);border-radius:12px;padding:12px 14px;margin-bottom:16px;line-height:1.45}
+.qbanner b{color:var(--warn)}
+.qbanner .row{margin-top:10px}
+.qbanner small{display:block;margin-top:8px;color:var(--muted)}
