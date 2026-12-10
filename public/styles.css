@@ -116,3 +116,16 @@ label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;f
 .warnline{border:1px solid var(--warn);color:var(--text);border-radius:10px;padding:10px 12px;margin:0 0 12px;text-align:left}
 .otpform{text-align:left;margin:14px 0 0}
 #otpcode{font-size:22px;letter-spacing:6px;text-align:center}
+.quickstart{text-align:center}
+.quickstart h2{margin:0 0 12px}
+.quick .qhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--panel2);border-radius:12px;padding:16px;margin-bottom:14px}
+.quick .qclock{font-size:48px}
+.quick .qstop{font-size:18px;padding:14px 22px}
+.q911{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.45}
+.q911 ul{margin:6px 0 6px 18px;padding:0}
+.q911 small{color:var(--muted)}
+.q911.long{border:2px solid var(--warn)}
+.q911.long b{color:var(--warn)}
+.observer{border:1px solid var(--accent);border-radius:12px;padding:14px 16px;margin:0 0 22px;line-height:1.55}
+.observer b{color:var(--accent)}
+.observer-tip{margin:-4px 0 16px;line-height:1.5}

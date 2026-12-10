@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.9.2";
+const VERSION = "0.10.0";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -11,7 +11,8 @@ const S = {
   people: [], events: [], personId: null,
   form: null, timerStart: null, timerDone: null, saving: false,
   notice: "", confirmDel: null, adding: false, busy: false,
-  listening: false, heard: "", confirmAccountDelete: false
+  listening: false, heard: "", confirmAccountDelete: false,
+  quick: null, quickToSave: false, quickConfirmDiscard: false, fromQuick: false
 };
 let sb = null, tick = null, rec = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -29,6 +30,58 @@ const SELECT_COLS = "id,person_id,started_at,type,duration_sec,med,med_name,med_
 const icon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
 
 function setNotice(msg) { S.notice = msg; render(); }
+
+// ---------- quick timer (works without signing in; kept only on this device) ----------
+const QKEY = "steady_quick";
+const SEEN = ["Staring / not responding", "Jerking", "Stiffening", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Injury"];
+function loadQuick() { try { const q = JSON.parse(localStorage.getItem(QKEY) || "null"); return q && q.start ? q : null; } catch (e) { return null; } }
+function saveQuick() { try { if (S.quick) localStorage.setItem(QKEY, JSON.stringify(S.quick)); else localStorage.removeItem(QKEY); } catch (e) {} }
+function clearQuick() { S.quick = null; S.quickToSave = false; S.quickConfirmDiscard = false; saveQuick(); }
+function quickSecs() { const q = S.quick; if (!q) return 0; return Math.floor(((q.end || Date.now()) - q.start) / 1000); }
+function quickNotes(q) {
+  const parts = [];
+  if (q.seen && q.seen.length) parts.push("Seen: " + q.seen.join(", ") + ".");
+  if (q.notes && q.notes.trim()) parts.push(q.notes.trim());
+  parts.push("(Timed with Steady's quick timer.)");
+  return parts.join("\n");
+}
+// Turn a finished (or still running) quick timer into a filled-in event form after sign-in.
+function adoptQuick() {
+  const q = S.quick; if (!q || !S.people.length) return false;
+  S.form = newForm();
+  S.form.when = localInput(new Date(q.start));
+  if (q.end) { const t = quickSecs(); S.form.min = String(Math.floor(t / 60)); S.form.sec = String(t % 60); S.timerDone = t; S.timerStart = null; }
+  else { S.timerStart = q.start; S.timerDone = null; startTick(); }
+  if ((q.seen || []).indexOf("Injury") >= 0) S.form.symptoms.push("Injury");
+  S.form.notes = quickNotes(q);
+  S.fromQuick = true; S.quickToSave = false;
+  S.notice = "Your timed event is filled in. Choose who it was for and the type, then tap Save event.";
+  return true;
+}
+function quick911(secs) {
+  const long = secs >= 300;
+  return '<div class="q911' + (long ? " long" : "") + '" role="note"><b>' + (long ? "It’s been over 5 minutes." : "Call 911 if:") + "</b>" + (long ? " If this is a convulsive seizure, call 911 now, or follow your care plan." : "") +
+    '<ul><li>A convulsive seizure lasts more than 5 minutes</li><li>It’s their first seizure</li><li>Seizures happen back to back</li><li>They have trouble breathing, are hurt, or it happened in water</li></ul><small>Or follow your care plan. Steady doesn’t contact anyone for you.</small></div>';
+}
+function quickView() {
+  const q = S.quick, running = !q.end, secs = quickSecs();
+  let h = '<div class="card quick">';
+  h += '<div class="qhead"><div><div class="clock qclock">' + fmtDur(secs) + '</div><small style="color:var(--muted)" aria-live="polite">' +
+    (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting at " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ".") +
+    "</small></div>" + (running ? '<button class="primary qstop" data-act="qstop">Stop timer</button>' : "") + "</div>";
+  if (running || secs >= 300) h += quick911(secs);
+  h += '<fieldset><legend>What are you seeing? <span class="small" style="color:var(--muted);font-weight:400">· optional, tap any</span></legend><div class="chips">';
+  SEEN.forEach((t) => { h += '<button type="button" class="chip" data-act="qseen" data-t="' + esc(t) + '" aria-pressed="' + ((q.seen || []).indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
+  h += '</div></fieldset><div style="margin-top:12px"><label for="q-notes">Quick notes <span class="small" style="color:var(--muted);font-weight:400">· optional</span></label><textarea id="q-notes" maxlength="2000" placeholder="Anything you want to remember">' + esc(q.notes || "") + "</textarea></div>";
+  if (!running) {
+    h += '<p class="tag" style="margin:12px 0 0">This is kept only on this device. Save it to Steady to keep it in your log and share it with their doctor.</p>';
+    h += '<div class="row"><button class="primary" data-act="qsave">Save this to Steady</button><button class="ghost" data-act="qrestart">Start a new timer</button></div>';
+    h += S.quickConfirmDiscard
+      ? '<div class="row"><button class="danger-btn" data-act="qdiscard">Yes, discard it</button><button class="ghost" data-act="qkeep">Keep it</button></div>'
+      : '<div><button class="link" data-act="qaskdiscard">Discard</button></div>';
+  }
+  return h + "</div>";
+}
 function friendly(err, what) {
   console.error(err);
   if (!navigator.onLine) return "You're offline, so the " + what + " wasn't saved. Try again when you're connected.";
@@ -57,21 +110,25 @@ function render() {
   if (S.view === "loading") { app.innerHTML = h + '<p class="empty">Opening Steady…</p>'; return; }
   if (S.view === "setup") { app.innerHTML = h + '<div class="card"><h2>Almost there</h2><p class="empty">Add your Supabase project URL and key to <b>config.js</b>, then reload.</p></div>'; return; }
 
+  if ((S.view === "signin" || S.view === "sent") && S.quick && !S.quickToSave) {
+    app.innerHTML = h + quickView() + footer(); return;
+  }
   if (S.view === "signin" || S.view === "sent") {
+    if (S.quickToSave && S.quick) h += '<div class="notice" role="status">Your timed event (' + esc(fmtDur(quickSecs())) + ') is kept on this device. Sign in or create a free account to save it to your log. <button class="link" data-act="qback">Back to the timer</button></div>';
     h += '<div class="card center">';
     if (S.view === "sent") {
       h += '<h2>Check your email</h2>' + (S.linkFailed ? '<p class="warnline">That sign-in link didn’t work here. This often happens when the email opens in a different app or browser. Enter the code from the email instead.</p>' : "") +
-        (S.email ? '<p>We sent a sign-in email to <b>' + esc(S.email) + '</b>.</p>' : "") +
-        '<form id="otp" class="otpform"><label for="otpcode">Enter the code from the email</label><input id="otpcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="123456"' + (S.busy ? " disabled" : "") + '>' +
+        (S.email ? '<p>We sent a sign-in code to <b>' + esc(S.email) + '</b>.</p>' : "") +
+        '<form id="otp" class="otpform"><label for="otpcode">Enter the 8-digit code from the email</label><input id="otpcode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="12345678"' + (S.busy ? " disabled" : "") + '>' +
         (S.email ? "" : '<label for="otpemail" style="margin-top:10px">Your email</label><input id="otpemail" type="email" autocomplete="email" required>') +
         '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + '>Sign in</button></div></form>' +
-        '<p class="tag" style="margin-top:14px">Or tap the link in the email. It works best on the same phone or computer, in the same browser you used here. Can’t find it? Check spam.</p><button class="link" data-act="back">Send a new email</button>';
+        '<p class="tag" style="margin-top:14px">The email also has a sign-in link, which works best on the same phone or computer and in the same browser you used here. Can’t find the email? Check spam. It comes from signin@mail.heldlegacy.com.</p><button class="link" data-act="back">Send a new email</button>';
     } else {
-      h = h.replace('<div class="card center">', '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
-      h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in link. No password needed.</p>' +
+      h = h.replace('<div class="card center">', (S.quickToSave ? "" : '<div class="card quickstart"><h2>Seizure happening now?</h2><button class="primary big" data-act="qstart">Start timer</button><p class="tag" style="margin:10px 0 0">No account needed. It times the seizure and keeps quick notes on this phone or computer. Nothing is sent anywhere unless you choose to save it.</p></div>') + '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
+      h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in code. No password needed.</p>' +
         '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
         '<label class="check"><input type="checkbox" id="signupdates"' + (S.wantUpdates ? " checked" : "") + '> Email me Steady updates (new tools and important changes, a few times a year)</label>' +
-        '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Send sign-in link") + "</button></div></form>" +
+        '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Email me a code") + "</button></div></form>" +
         '<p class="tag" style="margin-top:14px">By signing in you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>';
     }
     app.innerHTML = h + "</div>" + footer(); return;
@@ -91,7 +148,7 @@ function render() {
 
   // ---- main app ----
   if (!S.people.length) {
-    h += '<div class="card"><h2>Who are you tracking?</h2><p class="empty" style="margin:0 0 12px">Add yourself, your child, or anyone you log for. You can add more later.</p>' +
+    h += '<div class="card"><h2>Who are you tracking?</h2><p class="empty" style="margin:0 0 12px">Add yourself, your child, your partner, or anyone you log for. You can add more later.</p>' +
       '<form id="addfirst" style="display:flex;gap:8px"><label class="sr" for="firstname">Name</label><input id="firstname" maxlength="40" placeholder="Name" required><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">Add</button></form></div>";
     app.innerHTML = h + footer(); return;
   }
@@ -116,7 +173,9 @@ function render() {
 
   if (!S.form) {
     h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
+      '<button class="ghost big" style="margin-top:10px" data-act="openstart">Seizure happening? Start timer now</button>' +
       (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update <span class=\"beta\">Beta</span></button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p><p class=\"tag\" style=\"margin:6px 0 0\"><b>Voice is in beta and still learning.</b> Short phrases work best, like “myoclonic jerks, 10 seconds, no meds.” Always check the form before you save.</p>" + "</div>" : "") + "</div>";
+    h += '<p class="tag observer-tip"><b>Even small things count.</b> A blink, a head turn, a few seconds of staring, a sudden strange feeling: if it seemed off, log it. Your notes help the doctor see what you saw. <a href="/seizure-types.html">What to look for</a></p>';
     h += statsCard;
   } else {
     const f = S.form, el = S.timerStart ? Math.floor((Date.now() - S.timerStart) / 1000) : null;
@@ -178,7 +237,9 @@ async function loadData() {
   if (pr.error || ev.error) { console.error(pr.error || ev.error); setNotice("Couldn’t load your log. Check your connection and reload."); return; }
   S.people = pr.data; S.events = ev.data;
   if (!S.people.some((x) => x.id === S.personId)) S.personId = S.people[0] ? S.people[0].id : null;
-  S.view = "app"; render();
+  S.view = "app";
+  if (S.quick && !S.form) adoptQuick();
+  render();
 }
 
 async function addPerson(name) {
@@ -188,7 +249,9 @@ async function addPerson(name) {
   const { data, error } = await sb.from("people").insert({ name }).select("id,name,created_at").single();
   S.busy = false;
   if (error) return setNotice(friendly(error, "name"));
-  S.people.push(data); S.personId = data.id; S.adding = false; S.notice = ""; render();
+  S.people.push(data); S.personId = data.id; S.adding = false; S.notice = "";
+  if (S.quick && !S.form) adoptQuick();
+  render();
 }
 
 async function saveEvent() {
@@ -209,6 +272,7 @@ async function saveEvent() {
   S.saving = false;
   if (error) return setNotice(friendly(error, "event"));
   S.events.push(data); S.events.sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
+  if (S.fromQuick) { clearQuick(); S.fromQuick = false; }
   S.personId = data.person_id; S.form = null; S.notice = "Saved."; render();
 }
 
@@ -314,6 +378,7 @@ function printReport() {
 
 // ---------- events ----------
 function readForm() { if (!S.form) return; document.querySelectorAll("[data-f]").forEach((el) => { S.form[el.getAttribute("data-f")] = el.value; }); }
+document.addEventListener("input", (ev) => { if (ev.target.id === "q-notes" && S.quick) { S.quick.notes = ev.target.value; saveQuick(); } });
 function onField(ev) { const k = ev.target.getAttribute && ev.target.getAttribute("data-f"); if (k && S.form) { S.form[k] = ev.target.value; if ((k === "min" || k === "sec") && S.timerDone != null) { S.timerDone = null; ev.target.classList.remove("fromtimer"); } } }
 document.addEventListener("input", onField);
 document.addEventListener("change", onField);
@@ -347,7 +412,7 @@ document.addEventListener("submit", (ev) => {
     const token = document.getElementById("otpcode").value.replace(/\D/g, "");
     const em = S.email || (document.getElementById("otpemail") ? document.getElementById("otpemail").value.trim() : "");
     if (!em) return;
-    if (token.length < 6) return setNotice("Enter the code from your email. It’s at least 6 digits.");
+    if (token.length < 6) return setNotice("Enter the 8-digit code from your email.");
     S.email = em; S.busy = true; S.notice = ""; render();
     sb.auth.verifyOtp({ email: em, token, type: "email" }).then(({ error }) => {
       S.busy = false;
@@ -380,14 +445,24 @@ document.addEventListener("click", (ev) => {
     case "person": S.personId = b.getAttribute("data-id"); if (S.form) S.form.person_id = S.personId; break;
     case "addperson": S.adding = true; render(); { const n = document.getElementById("newname"); if (n) n.focus(); } return;
     case "addcancel": S.adding = false; break;
-    case "open": S.form = newForm(); S.notice = ""; break;
+    case "open": S.notice = ""; if (!(S.quick && adoptQuick())) S.form = newForm(); break;
     case "openvoice": S.form = newForm(); S.notice = ""; startListening(); break;
     case "mic": S.notice = ""; startListening(); break;
     case "micdone": finishListening(); return;
     case "miccancel": cancelListening(); break;
     case "sym": { const t = b.getAttribute("data-t"), i = S.form.symptoms.indexOf(t); if (i >= 0) S.form.symptoms.splice(i, 1); else S.form.symptoms.push(t); break; }
     case "parsenotes": readForm(); if (S.form && (S.form.notes || "").trim()) { applyParsed(S.form.notes.trim(), false); } else { S.notice = "Type or dictate what happened in Notes first, then tap Fill in from notes."; } break;
-    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; break;
+    case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; S.notice = "Your timed event is still saved on this device. It’ll fill in again next time you open Log an event."; } break;
+    case "openstart": S.form = newForm(); S.notice = ""; S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
+    case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
+    case "qstop": if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); break;
+    case "qseen": { const t = b.getAttribute("data-t"), arr = S.quick.seen || (S.quick.seen = []), i = arr.indexOf(t); if (i >= 0) arr.splice(i, 1); else arr.push(t); saveQuick(); break; }
+    case "qsave": S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
+    case "qback": S.quickToSave = false; break;
+    case "qrestart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; saveQuick(); startQuickTick(); break;
+    case "qaskdiscard": S.quickConfirmDiscard = true; break;
+    case "qkeep": S.quickConfirmDiscard = false; break;
+    case "qdiscard": clearQuick(); stopQuickTick(); S.notice = "Discarded."; break;
     case "start": S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
     case "stop": { const s = Math.floor((Date.now() - S.timerStart) / 1000); S.form.min = String(Math.floor(s / 60)); S.form.sec = String(s % 60); S.timerStart = null; S.timerDone = s; stopTick(); break; }
     case "trig": { const t = b.getAttribute("data-t"), i = S.form.triggers.indexOf(t); if (i >= 0) S.form.triggers.splice(i, 1); else S.form.triggers.push(t); break; }
@@ -403,9 +478,21 @@ document.addEventListener("click", (ev) => {
 
 function startTick() { stopTick(); tick = setInterval(() => { const c = document.querySelector(".clock"); if (c && S.timerStart) c.textContent = fmtDur(Math.floor((Date.now() - S.timerStart) / 1000)); }, 1000); }
 function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+let qtick = null, qlong = false;
+function startQuickTick() {
+  stopQuickTick(); qlong = quickSecs() >= 300;
+  qtick = setInterval(() => {
+    if (!S.quick || S.quick.end) return stopQuickTick();
+    const c = document.querySelector(".qclock"); if (c) c.textContent = fmtDur(quickSecs());
+    if (!qlong && quickSecs() >= 300) { qlong = true; render(); } // switch the 911 box to its 5-minute message once, no flashing
+  }, 1000);
+}
+function stopQuickTick() { if (qtick) { clearInterval(qtick); qtick = null; } }
 
 // ---------- start ----------
 async function start() {
+  S.quick = loadQuick();
+  if (S.quick && !S.quick.end) startQuickTick();
   if (!CFG.supabaseUrl || /YOUR-/.test(CFG.supabaseUrl + CFG.supabaseAnonKey)) { S.view = "setup"; render(); return; }
   const qp = new URLSearchParams(location.search), hp = new URLSearchParams(location.hash.slice(1));
   const cameFromLink = qp.has("code") || qp.has("error") || hp.has("error") || qp.has("error_description") || hp.has("error_description");
