@@ -4,6 +4,12 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.10.1 — December 10, 2026
+- The Stop timer button now stays pinned to the bottom of the screen while the timer runs, so it's one tap away even when you've scrolled down to tap what you're seeing. After you stop, that bar becomes Save this to Steady.
+- Starting a new timer clears old messages like "Discarded."
+- Fill in from notes understands two common autocorrect mix-ups: "compulsive" for convulsive, and "my iconic" for myoclonic.
+- Sign-in now notes that any email works, even a private or alias one, and that nicknames are fine for the people you track.
+
 ## 0.10.0 — December 10, 2026
 - New: Start timer, no account needed. Open Steady and tap one button to time a seizure, tap what you're seeing, and jot quick notes. When-to-call-911 guidance stays on screen, and after 5 minutes it says so clearly, with no flashing. Everything stays on your device until you choose to save it to your log.
 - If you come back to a timer that's been running more than 10 minutes, Steady asks whether it's still going, and you can enter about how long it lasted.

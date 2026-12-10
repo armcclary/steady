@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.10.0";
+const VERSION = "0.10.1";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -111,8 +111,13 @@ function quickView() {
       ? '<div class="row"><button class="danger-btn" data-act="qdiscard">Yes, discard it</button><button class="ghost" data-act="qkeep">Keep it</button></div>'
       : '<div><button class="link" data-act="qaskdiscard">Discard</button></div>';
   }
-  return h + "</div>";
+  h += "</div>";
+  // Always-visible controls so Stop (or Save) is one tap away while scrolling through taps and notes.
+  h += running ? stickyBar('<span class="clock qbarclock" aria-hidden="true">' + fmtDur(secs) + '</span><button class="primary" data-act="qstop">Stop timer</button>')
+    : (S.quickEditDur ? "" : stickyBar('<button class="primary" data-act="qsave">Save this to Steady</button>'));
+  return h;
 }
+function stickyBar(inner) { return '<div class="stickybar" role="region" aria-label="Timer controls">' + inner + "</div>"; }
 function friendly(err, what) {
   console.error(err);
   if (!navigator.onLine) return "You're offline, so the " + what + " wasn't saved. Try again when you're connected.";
@@ -158,6 +163,7 @@ function render() {
       h = h.replace('<div class="card center">', (S.quickToSave ? "" : '<div class="card quickstart"><h2>Seizure happening now?</h2><p class="qwith">We’re here with you.</p><button class="primary big" data-act="qstart">Start timer</button><p class="tag" style="margin:10px 0 0">No account needed. It times the seizure and keeps quick notes on this phone or computer. Nothing is sent anywhere unless you choose to save it.</p></div>' + quickBanner(false)) + '<div class="center intro"><p>Steady gives people with seizures and their caregivers a quick, quiet way to record what happened while it’s still fresh. The interface is designed to stay simple, with no flashing.</p><p>Steady is for personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services.</p></div><div class="card center">');
       h += '<h2>Sign in</h2><p class="empty" style="margin:0 0 14px">Enter your email and we’ll send you a sign-in code. No password needed.</p>' +
         '<form id="signin"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required value="' + esc(S.email) + '">' +
+        '<p class="tag" style="margin:8px 0 0">Any email works, even a private or alias one (like Apple’s Hide My Email). Steady never needs real names.</p>' +
         '<label class="check"><input type="checkbox" id="signupdates"' + (S.wantUpdates ? " checked" : "") + '> Email me Steady updates (new tools and important changes, a few times a year)</label>' +
         '<div class="row"><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">" + (S.busy ? "Sending…" : "Email me a code") + "</button></div></form>" +
         '<p class="tag" style="margin-top:14px">By signing in you agree to the <a href="/terms.html">Terms</a> and <a href="/privacy.html">Privacy Policy</a>.</p>';
@@ -179,7 +185,7 @@ function render() {
 
   // ---- main app ----
   if (!S.people.length) {
-    h += '<div class="card"><h2>Who are you tracking?</h2><p class="empty" style="margin:0 0 12px">Add yourself, your child, your partner, or anyone you log for. You can add more later.</p>' +
+    h += '<div class="card"><h2>Who are you tracking?</h2><p class="empty" style="margin:0 0 12px">Add yourself, your child, your partner, or anyone you log for. Nicknames are fine. You can add more later.</p>' +
       '<form id="addfirst" style="display:flex;gap:8px"><label class="sr" for="firstname">Name</label><input id="firstname" maxlength="40" placeholder="Name" required><button class="primary" type="submit"' + (S.busy ? " disabled" : "") + ">Add</button></form></div>";
     app.innerHTML = h + footer(); return;
   }
@@ -238,6 +244,7 @@ function render() {
     h += '</div></fieldset><div style="margin-top:14px"><label for="f-notes">Notes (what it looked like, how they were after)</label><textarea id="f-notes" data-f="notes" maxlength="4000">' + esc(f.notes) + '</textarea><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px"><button type="button" class="ghost" data-act="parsenotes">Fill in from notes</button><span class="small" style="color:var(--muted)">Tip: dictate here with your keyboard’s microphone, then tap this.</span></div></div>';
     h += '<p class="tag" style="margin:14px 0 0">Saving this event does not notify your care team or emergency services. Entries are not monitored in real time.</p>';
     h += '<div class="row"><button class="primary" data-act="save"' + (S.saving ? " disabled" : "") + ">" + (S.saving ? "Saving…" : "Save event") + '</button><button class="ghost" data-act="cancel">Cancel</button></div></div>';
+    if (S.timerStart) h += stickyBar('<span class="clock barclock" aria-hidden="true">' + fmtDur(el) + '</span><button class="primary" data-act="stop">Stop timer</button>');
     h += statsCard;
   }
 
@@ -494,7 +501,7 @@ document.addEventListener("click", (ev) => {
     case "parsenotes": readForm(); if (S.form && (S.form.notes || "").trim()) { applyParsed(S.form.notes.trim(), false); } else { S.notice = "Type or dictate what happened in Notes first, then tap Fill in from notes."; } break;
     case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; if (S.quick) { S.quick.wantSave = false; saveQuick(); } S.notice = "Your timer is still saved on this device. You can add it to the log or discard it from the home screen."; } break;
     case "openstart": S.form = newForm(); S.notice = ""; S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
-    case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
+    case "qstart": S.notice = ""; S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
     case "qstop": S.quickOpen = true; if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); window.scrollTo(0, 0); break;
     case "qseen": { const t = b.getAttribute("data-t"), arr = S.quick.seen || (S.quick.seen = []), i = arr.indexOf(t); if (i >= 0) arr.splice(i, 1); else arr.push(t); saveQuick(); break; }
     case "qsave": if (S.quick) { S.quick.wantSave = true; saveQuick(); } S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
@@ -505,7 +512,7 @@ document.addEventListener("click", (ev) => {
     case "qended": S.quickOpen = true; if (S.quick) { S.quick.end = Date.now(); S.quick.endedLate = true; S.quick.dur = 0; saveQuick(); } S.quickStale = false; S.quickEditDur = true; stopQuickTick(); window.scrollTo(0, 0); break;
     case "qfixdur": S.quickEditDur = true; break;
     case "qdurdone": S.quickEditDur = false; break;
-    case "qrestart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); break;
+    case "qrestart": S.notice = ""; S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickConfirmDiscard = false; S.quickStale = false; S.quickEditDur = false; saveQuick(); startQuickTick(); break;
     case "qaskdiscard": S.quickConfirmDiscard = true; break;
     case "qkeep": S.quickConfirmDiscard = false; break;
     case "qdiscard": clearQuick(); stopQuickTick(); S.quickOpen = false; S.notice = "Discarded."; break;
@@ -522,14 +529,14 @@ document.addEventListener("click", (ev) => {
   render();
 });
 
-function startTick() { stopTick(); tick = setInterval(() => { const c = document.querySelector(".clock"); if (c && S.timerStart) c.textContent = fmtDur(Math.floor((Date.now() - S.timerStart) / 1000)); }, 1000); }
+function startTick() { stopTick(); tick = setInterval(() => { if (!S.timerStart) return; const t = fmtDur(Math.floor((Date.now() - S.timerStart) / 1000)); document.querySelectorAll(".clock").forEach((c) => { c.textContent = t; }); }, 1000); }
 function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
 let qtick = null, qlong = false;
 function startQuickTick() {
   stopQuickTick(); qlong = quickSecs() >= 300;
   qtick = setInterval(() => {
     if (!S.quick || S.quick.end) return stopQuickTick();
-    const c = document.querySelector(".qclock"); if (c) c.textContent = fmtDur(quickSecs());
+    document.querySelectorAll(".qclock,.qbarclock").forEach((c) => { c.textContent = fmtDur(quickSecs()); });
     if (!qlong && quickSecs() >= 300) { qlong = true; render(); } // switch the 911 box to its 5-minute message once, no flashing
   }, 1000);
 }

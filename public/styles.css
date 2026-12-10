@@ -140,3 +140,7 @@ label.check input{width:22px;height:22px;min-height:0;padding:0;margin:1px 0 0;f
 .qbanner b{color:var(--warn)}
 .qbanner .row{margin-top:10px}
 .qbanner small{display:block;margin-top:8px;color:var(--muted)}
+.stickybar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:12px;align-items:center;justify-content:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(22,25,26,.96);border-top:1px solid var(--line)}
+.stickybar .clock{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;min-width:96px}
+.stickybar button{font-size:18px;min-height:52px;padding:12px 22px;flex:1;max-width:340px}
+body:has(.stickybar){padding-bottom:96px}
