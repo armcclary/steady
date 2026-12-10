@@ -458,7 +458,7 @@ document.addEventListener("click", (ev) => {
     case "cancel": stopListening(); S.form = null; stopTick(); S.timerStart = null; S.timerDone = null; if (S.fromQuick) { S.fromQuick = false; S.notice = "Your timed event is still saved on this device. It’ll fill in again next time you open Log an event."; } break;
     case "openstart": S.form = newForm(); S.notice = ""; S.timerDone = null; S.timerStart = Date.now(); S.form.when = localInput(new Date()); startTick(); break;
     case "qstart": S.quick = { start: Date.now(), end: null, seen: [], notes: "" }; S.quickToSave = false; saveQuick(); startQuickTick(); window.scrollTo(0, 0); break;
-    case "qstop": if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); break;
+    case "qstop": if (S.quick) { S.quick.end = Date.now(); saveQuick(); } stopQuickTick(); window.scrollTo(0, 0); break;
     case "qseen": { const t = b.getAttribute("data-t"), arr = S.quick.seen || (S.quick.seen = []), i = arr.indexOf(t); if (i >= 0) arr.splice(i, 1); else arr.push(t); saveQuick(); break; }
     case "qsave": S.quickToSave = true; S.view = S.view === "sent" ? "sent" : "signin"; window.scrollTo(0, 0); break;
     case "qback": S.quickToSave = false; break;
