@@ -89,7 +89,7 @@ function quickView() {
       h += '<div class="qdur"><label>' + (q.endedLate ? "About how long did it last?" : "How long did it last?") + '</label><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input aria-label="Minutes" inputmode="numeric" data-q="min" placeholder="0" value="' + (quickUnknown(q) ? "" : Math.floor(t / 60)) + '"><span>min</span><input aria-label="Seconds" inputmode="numeric" data-q="sec" placeholder="0" value="' + (quickUnknown(q) ? "" : t % 60) + '"><span>sec</span><button class="ghost" data-act="qdurdone">Done</button></div></div>';
     } else h += '<div style="margin:-6px 0 12px"><button class="link" data-act="qfixdur">Fix how long it lasted</button></div>';
     h += '<div class="qsave"><button class="primary big" data-act="qsave">Save this to Steady</button>' +
-      '<p class="tag" style="margin:8px 0 0">Right now, this record (when it started, how long it lasted, and anything you tap or type below) is saved only on this phone or computer. Save it to Steady to keep it in your log and share it with the doctor. Or take a screenshot of this page to show them.</p></div>';
+      '<p class="tag" style="margin:8px 0 0">Right now, this timer is saved only on this phone or computer. Save it to Steady to keep it in your log and share it with the doctor. Or take a screenshot of this page to show them.</p></div>';
   }
   if (running || secs >= 300) h += quick911(secs);
   h += '<fieldset><legend>What are you seeing? <span class="small" style="color:var(--muted);font-weight:400">· optional, tap any</span></legend><div class="chips">';
