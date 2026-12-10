@@ -33,7 +33,7 @@ function setNotice(msg) { S.notice = msg; render(); }
 
 // ---------- quick timer (works without signing in; kept only on this device) ----------
 const QKEY = "steady_quick";
-const SEEN = ["Staring / not responding", "Jerking", "Stiffening", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Injury"];
+const SEEN = ["Shaking or convulsing", "Stiffening", "Jerking (one part of the body)", "Staring / not responding", "Eyes or head turned", "Blinking or lip smacking", "Fell", "Breathing changes", "Lips or face turning blue", "Injury"];
 function loadQuick() { try { const q = JSON.parse(localStorage.getItem(QKEY) || "null"); return q && q.start ? q : null; } catch (e) { return null; } }
 function saveQuick() { try { if (S.quick) localStorage.setItem(QKEY, JSON.stringify(S.quick)); else localStorage.removeItem(QKEY); } catch (e) {} }
 function clearQuick() { S.quick = null; S.quickToSave = false; S.quickConfirmDiscard = false; saveQuick(); }
@@ -67,14 +67,14 @@ function quickView() {
   const q = S.quick, running = !q.end, secs = quickSecs();
   let h = '<div class="card quick">';
   h += '<div class="qhead"><div><div class="clock qclock">' + fmtDur(secs) + '</div><small style="color:var(--muted)" aria-live="polite">' +
-    (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting at " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ".") +
+    (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + ".") +
     "</small></div>" + (running ? '<button class="primary qstop" data-act="qstop">Stop timer</button>' : "") + "</div>";
   if (running || secs >= 300) h += quick911(secs);
   h += '<fieldset><legend>What are you seeing? <span class="small" style="color:var(--muted);font-weight:400">· optional, tap any</span></legend><div class="chips">';
   SEEN.forEach((t) => { h += '<button type="button" class="chip" data-act="qseen" data-t="' + esc(t) + '" aria-pressed="' + ((q.seen || []).indexOf(t) >= 0) + '">' + esc(t) + "</button>"; });
   h += '</div></fieldset><div style="margin-top:12px"><label for="q-notes">Quick notes <span class="small" style="color:var(--muted);font-weight:400">· optional</span></label><textarea id="q-notes" maxlength="2000" placeholder="Anything you want to remember">' + esc(q.notes || "") + "</textarea></div>";
   if (!running) {
-    h += '<p class="tag" style="margin:12px 0 0">This is kept only on this device. Save it to Steady to keep it in your log and share it with their doctor.</p>';
+    h += '<p class="tag" style="margin:12px 0 0">This is kept only on this device. Save it to Steady to keep it in your log and share it with the doctor, or take a screenshot of this page to show them.</p>';
     h += '<div class="row"><button class="primary" data-act="qsave">Save this to Steady</button><button class="ghost" data-act="qrestart">Start a new timer</button></div>';
     h += S.quickConfirmDiscard
       ? '<div class="row"><button class="danger-btn" data-act="qdiscard">Yes, discard it</button><button class="ghost" data-act="qkeep">Keep it</button></div>'
