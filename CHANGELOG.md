@@ -8,6 +8,7 @@ Versions start with 0 while Steady is an early prototype.
 - On a computer, the Start timer card now lines up with the rest of the home page instead of stretching wider.
 - Every page's footer now shows the current version next to Release notes, the same as the home page.
 - The About page and Roadmap now share the goal of making Steady a nonprofit, and invite people interested in joining the founding board to get in touch.
+- The Roadmap now puts becoming a nonprofit first, and plans migraine logging as a sister app that works just like Steady.
 
 ## 0.10.1 — December 10, 2026
 - The Stop timer button now stays pinned to the bottom of the screen while the timer runs, so it's one tap away even when you've scrolled down to tap what you're seeing. After you stop, that bar becomes Save this to Steady.
