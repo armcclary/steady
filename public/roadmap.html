@@ -27,6 +27,16 @@
   .rm-stage summary{cursor:pointer;color:var(--accent);padding:8px 0;min-height:36px}
   .rm-stage details p{color:var(--muted);font-size:14px;margin-top:4px}
   .rm-num{font-weight:700;color:var(--muted)}
+  .rm-help{border:1px solid var(--accent);border-radius:16px;padding:20px;margin-top:30px}
+  .rm-help h3,.rm-later h3{margin:0 0 8px;font-size:18px}
+  .rm-help p{margin:0 0 14px;color:var(--muted);font-size:15px}
+  .rm-help-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .rm-help-btns a{display:inline-block;text-decoration:none;padding:12px 20px;border-radius:12px;font-weight:600;min-height:44px;box-sizing:border-box}
+  .rm-help-btns a.ghost{border:1px solid var(--line);color:var(--text)}
+  .rm-later{margin-top:26px}
+  .rm-later ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+  .rm-later li{margin:0 0 8px}
+  .rm-later b{color:var(--text)}
   .rm-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
   .rm-note{border:1px dashed var(--line);border-radius:16px;padding:18px}
   .rm-note h3{margin:0 0 6px;font-size:16px}
@@ -104,29 +114,24 @@
 
 </div>
 
-<div class="rm-foot">
-  <div class="rm-note" style="border-color:var(--accent);border-style:solid">
-    <h3>Becoming a nonprofit</h3>
-    <p>The goal is to move Steady from Held Legacy LLC to a nonprofit, so it stays free for good and is guided by the people it serves. I’m looking for founding board members: people with lived experience of seizures, and people with nonprofit, legal, finance, fundraising, healthcare or tech experience. <a href="mailto:hello@heldlegacy.com?subject=Steady%20board%20interest">Interested? Get in touch</a>.</p>
-  </div>
-  <div class="rm-note">
-    <h3>Voice built from real family speech</h3>
-    <p>Steady’s voice feature learns the way families actually talk. When a phone mishears “myoclonic” as “my clonic,” or “eyelid myoclonia” as “I let my Laconia,” we teach Steady to understand it. Every mishearing someone reports makes it work better for the next family. Your entries are never used to train anything.</p>
-    <p class="tag" style="margin:8px 0 0">Later: a smarter voice model, built only with families who choose to contribute, with clear consent. Heard something Steady got wrong? <a href="mailto:hello@heldlegacy.com?subject=Steady%20voice%3A%20it%20misheard%20me">Tell us</a>.</p>
-  </div>
-  <div class="rm-note">
-    <h3>Today’s Steady</h3>
-    <p>For personal recordkeeping. Entries aren’t monitored in real time, and logging an event doesn’t alert your care team or emergency services. It is not a medical device.</p>
-  </div>
-  <div class="rm-note" style="border-color:var(--accent);border-style:solid">
-    <h3>Help build what’s next</h3>
-    <p>Steady is free while it’s a prototype. If you’d like to help it grow, you can <a href="/support.html">support Steady</a> with any amount. Gifts go to Held Legacy LLC and are not tax-deductible.</p>
-  </div>
-  <div class="rm-note">
-    <h3>Also on the horizon: migraines</h3>
-    <p>Many people who live with seizures also live with migraines, and the two can overlap or be hard to tell apart in the moment. I hope to build a sister app for migraine logging that works just like Steady, so anyone who knows one will already know the other.</p>
+<div class="rm-help">
+  <h3>Help build what’s next</h3>
+  <p>The goal is to make Steady a nonprofit, so it stays free for good and is guided by the people it serves. I’m looking for founding board members: people who live with seizures or care for someone who does, and people with nonprofit, legal, finance, fundraising, healthcare, or tech experience.</p>
+  <div class="rm-help-btns">
+    <a class="primary" href="mailto:hello@heldlegacy.com?subject=Steady%20board%20interest">Join the board</a>
+    <a class="ghost" href="/support.html">Support Steady</a>
   </div>
 </div>
+
+<div class="rm-later">
+  <h3>Also on the horizon</h3>
+  <ul>
+    <li><b>Smarter voice.</b> Steady already learns how families really talk. Later, a voice model built only with families who choose to help. <a href="mailto:hello@heldlegacy.com?subject=Steady%20voice%3A%20it%20misheard%20me">Report a mishearing</a>.</li>
+    <li><b>A sister app for migraines.</b> Works just like Steady, so anyone who knows one already knows the other.</li>
+  </ul>
+</div>
+
+<p class="tag" style="margin:22px 0 0">Steady is for personal recordkeeping. Entries aren’t monitored, and logging doesn’t alert your care team or emergency services. It is not a medical device.</p>
 
 <footer class="foot"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="mailto:hello@heldlegacy.com">Contact</a><a href="https://www.facebook.com/profile.php?id=61597222685145" target="_blank" rel="noopener">Facebook</a><a href="/releases.html">Release notes (v0.10.4)</a><span class="tag">© Held Legacy LLC</span></footer>
 </div>
