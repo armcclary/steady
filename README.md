@@ -6,6 +6,8 @@ Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · Current ve
 
 When a seizure starts, panic makes it hard to think, and doctors usually see the aftermath, not the seizure. Steady gives families a calm, quick way to time a seizure, record what they saw, and bring better information to appointments.
 
+<img src="docs/steady-home.jpg" alt="Steady's home screen, with the Start timer button" width="320">
+
 ## What it does
 
 - **Start timer, no account needed.** One tap times a seizure, lets you tap what you're seeing, and clearly flags when it's been 5 minutes. Timers survive reloads and are stored only on the device until you choose to save them.
