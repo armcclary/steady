@@ -9,6 +9,7 @@ Versions start with 0 while Steady is an early prototype.
 - The bottom of the Roadmap is simpler: one Help build what’s next box (join the board, or support Steady), a short Also on the horizon list, and the usual note that Steady isn’t a medical device.
 - Roadmap now sits right after About in the menu.
 - On the Roadmap, the note about the four steps now sits right above them, under the video.
+- Roadmap order: pattern research and forecasting is now step 3, before connecting to the medical record (step 4).
 
 ## 0.10.3 — December 12, 2026
 - New Family Kits are paused. Steady is focusing on the app, free printables and its long-term vision. The kit section is off the Support page.
