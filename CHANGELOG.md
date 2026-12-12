@@ -4,7 +4,8 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
-## 0.10.6 — December 12, 2026
+## 0.11.0 — December 12, 2026
+- A big week for Steady: the vision video on the Roadmap, the Steady Community group, and the nonprofit and founding board invite all landed in the 0.10 updates below.
 - Small wording cleanup across the site so lists read consistently.
 
 ## 0.10.5 — December 12, 2026
