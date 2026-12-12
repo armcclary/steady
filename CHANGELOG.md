@@ -4,6 +4,10 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.10.5 — December 12, 2026
+- The private Facebook group is open: Steady Community: Seizure Support. Join it from the Community page.
+- The Community page’s group guidelines now match the group’s rules.
+
 ## 0.10.4 — December 12, 2026
 - New on the Roadmap: a short video, with captions, showing Steady’s long-term vision.
 - The bottom of the Roadmap is simpler: one Help build what’s next box (join the board, or support Steady), a short Also on the horizon list, and the usual note that Steady isn’t a medical device.
