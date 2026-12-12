@@ -1,0 +1,3 @@
+# Content pages (About, Roadmap, Privacy, etc.) are mostly writing, not app code.
+public/*.html linguist-detectable=false
+public/index.html linguist-detectable

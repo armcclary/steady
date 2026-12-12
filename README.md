@@ -1,124 +1,56 @@
-# Steady — setup guide
+# Steady
 
-Steady is a lightweight seizure log for families, owned by **Held Legacy LLC**.
-This folder has everything you need to put it online:
+**A free, simple seizure log for people living with seizures and the parents, partners, and caregivers who love them.**
 
-- `public/`: the website itself. This is the folder you upload.
-- `supabase/schema.sql`: the database setup. You paste it in once.
-- `README.md`: this guide.
+Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · [Release notes](https://steady.heldlegacy.com/releases) · [Vision and roadmap](https://steady.heldlegacy.com/roadmap)
 
-Total setup time is about 2–3 hours. Steps 1–3 can be done on a phone; steps 4–6 are easier on a computer.
+When a seizure starts, panic makes it hard to think, and doctors usually see the aftermath, not the seizure. Steady gives families a calm, quick way to time a seizure, record what they saw, and bring better information to appointments.
 
-Use the Held Legacy email (heldlegacy@gmail.com) and the Held Legacy bank card for every account below, so everything belongs to the business.
+## What it does
 
----
+- **Start timer, no account needed.** One tap times a seizure, lets you tap what you're seeing, and clearly flags when it's been 5 minutes. Timers survive reloads and are stored only on the device until you choose to save them.
+- **Quick logging.** Record seizure type, duration, rescue meds, symptoms, triggers, and notes for each person you track.
+- **Fill in from notes.** Type or dictate what happened, and Steady parses it into the log, including common speech-to-text mix-ups ("my clonic" → myoclonic).
+- **Private sign-in.** Email one-time codes, no passwords. Each family's data is isolated with database row-level security.
+- **Export and print.** CSV export, plus free printable Seizure Emergency Cards for teachers, sitters, and EMS.
+- **Designed for hard moments.** Dark, calm interface with no flashing, large touch targets, and a sticky Stop/Save bar so the key action is always one tap away.
 
-## 1. Buy the domain (about $10–20/year)
+## How it's built
 
-1. Create a free Cloudflare account at cloudflare.com with the Held Legacy email.
-2. Go to **Domain Registration → Register Domains** and buy your domain, e.g. `steadylog.app` or similar. Cloudflare sells domains at cost.
-3. In the domain's contact info, put **Held Legacy LLC** as the organization.
+| Layer | Choice |
+| --- | --- |
+| Front end | Plain HTML, CSS, and a single ES-module `app.js` (no framework, no build step) |
+| Offline | Service worker with network-first caching; installable as a home-screen app |
+| Back end | [Supabase](https://supabase.com): Postgres with row-level security, email OTP auth |
+| Email | Resend SMTP on a verified sending subdomain |
+| Hosting | Cloudflare Pages, with a strict Content Security Policy in `_headers` |
+| Analytics | Cloudflare Web Analytics (cookieless) |
 
-## 2. Set up the database (Supabase, free to start)
+```
+public/          The website: everything that gets deployed
+  app.js         App logic and rendering
+  parse.js       Free-text and voice note parser
+  sw.js          Service worker
+  printables/    Seizure Emergency Card PDFs
+supabase/        Database schema and migrations (with RLS policies)
+tools/           Release-notes builder (CHANGELOG.md → releases.html)
+docs/SETUP.md    Step-by-step deployment guide
+```
 
-1. Sign up at supabase.com with the Held Legacy email. Name the organization **Held Legacy LLC**.
-2. **New project**: name it `steady`, pick a US East region, and create a strong database password. Save that password in a password manager.
-3. When the project is ready, open **SQL Editor → New query**, paste in all of `supabase/schema.sql`, and click **Run**. You should see "Success."
-4. Open **Authentication → Sign In / Providers** and make sure **Email** is on. Turn **Confirm email** on.
-5. Open **Authentication → URL Configuration**:
-   - **Site URL:** `https://YOUR-DOMAIN`
-   - **Redirect URLs:** add `https://YOUR-DOMAIN/**`
-6. Open **Project Settings → API** (or the **Connect** button) and copy two things:
-   - the **Project URL**
-   - the **anon / publishable key**. Never copy the `service_role` or secret key into the website.
+## Privacy
 
-## 3. Set up sign-in emails (Resend, free up to 3,000/month)
+No ads, no selling data, and no third-party trackers. The only key in the front end is Supabase's publishable key, which is designed to be public; row-level security policies in `supabase/schema.sql` ensure each signed-in user can only read and change their own records.
 
-Supabase's built-in email is only for testing and is heavily rate-limited, so use Resend.
+## Where it's headed
 
-1. Sign up at resend.com with the Held Legacy email.
-2. **Domains → Add domain** and enter your domain. Resend shows a few DNS records. If your domain is on Cloudflare, Resend can usually add them for you; otherwise add them in Cloudflare under **DNS**.
-3. **API Keys → Create** a key with sending access. Copy it.
-4. Back in Supabase, open **Authentication → Emails → SMTP Settings** and turn on custom SMTP:
-   - Host `smtp.resend.com`, Port `465`, Username `resend`, Password your Resend API key
-   - Sender email `signin@YOUR-DOMAIN`, Sender name `Steady`
-5. In **Authentication → Emails → Templates → Magic Link**, you can change the subject to "Your Steady sign-in link".
+Next up: charts and a short visit summary to bring to neurology appointments. Longer term: pattern research that lines up a family's log with free public data, like barometric pressure and moon phase, to see what holds up for them. See the [roadmap](https://steady.heldlegacy.com/roadmap) and the 1-minute vision video.
 
-## 4. Fill in your details
+## About
 
-Edit these with any text editor:
+Steady is built by **Amanda McClary** ([LinkedIn](https://www.linkedin.com/in/amanda-mcclary/)), a Vermont parent, under Held Legacy LLC, with AI-assisted development. It's an early prototype shaped by feedback from families.
 
-- `public/config.js`: paste in your Project URL and anon key, and set `supportEmail`.
-- `public/privacy.html` and `public/terms.html`: replace every `[BRACKETED]` item: effective date, support email, mailing address, backup retention, liability amount, dispute terms. **Have a lawyer review both before you invite anyone outside your family.**
+Questions or ideas: hello@heldlegacy.com
 
-## 5. Put it online (Cloudflare Pages, free)
+## License
 
-1. In Cloudflare, go to **Workers & Pages → Create → Pages → Upload assets** (direct upload, no GitHub needed).
-2. Name the project `steady` and upload the **contents of the `public` folder**.
-3. When it's deployed, open the project's **Custom domains** tab and add your domain.
-4. To update the site later, upload the `public` folder again as a new deployment.
-
-The `_headers` file in `public/` turns on security protections automatically on Cloudflare.
-
-## 6. Test it yourself before anyone else
-
-Do this on your phone **and** a computer:
-
-- [ ] Open your domain, enter your email, and get the sign-in link (check spam the first time).
-- [ ] Tap the link. You land in Steady signed in.
-- [ ] Add a person, log an event with the timer, and save.
-- [ ] Tap **Speak an update** and say a sentence. It shows up in Notes.
-- [ ] Export a CSV and print a report.
-- [ ] Sign in from a second email in a private window. You should see an **empty** log, not your data. This is the most important check.
-- [ ] Add Steady to your home screen (iPhone: Share → Add to Home Screen; Android: menu → Install app).
-- [ ] Make a throwaway account, then use **Account → Delete my account** and confirm it's gone in Supabase under **Authentication → Users**.
-
-## 7. Before families rely on it
-
-- **Upgrade Supabase to Pro ($25/month)** once real families are logging. Free projects pause after a week of no activity, and Pro adds daily backups.
-- Get the lawyer's sign-off on the privacy policy and terms, and remove all `[BRACKETED]` placeholders.
-- Start with 3–5 families you trust and ask them what's confusing.
-
----
-
-## How privacy works
-
-- Each family signs in with their own email. The database's row-level security rules (in `schema.sql`) only let an account read or change its own rows, even if someone tampered with the website.
-- The website only ever holds the public "anon" key. The secret key stays in Supabase.
-- No analytics, ads or trackers are included. Keep it that way, or update the privacy policy first.
-- The service worker caches only the app's own files, never anyone's log entries.
-
-## Known limits in this first version
-
-- **Saving needs an internet connection.** Steady shows a message if a save fails, but it doesn't queue entries offline yet.
-- **Voice:** speech-to-text comes from the browser or phone. It works in Chrome, Edge and Safari, including on iPhone. It may not work inside the home-screen app on some iPhones; opening Steady in Safari works. On Chrome, speech goes through Google's speech service, which the privacy policy discloses.
-- **Voice goes into Notes only.** Automatically filling in the form from speech is planned for a later version, after the privacy policy covers it.
-- One email per family account. Shared family access (two parents on one log) is a good next feature.
-
-## Costs
-
-| Item | Cost |
-|---|---|
-| Domain | about $10–20/year |
-| Cloudflare Pages hosting | $0 |
-| Resend email | $0 up to 3,000 emails/month |
-| Supabase | $0 to start, $25/month once families rely on it |
-| Lawyer review | get quotes |
-
----
-
-## Versions and releases
-
-Steady uses version numbers like **0.5.0**:
-- The **middle** number goes up when you add a feature (0.5.0 → 0.6.0).
-- The **last** number goes up for a fix (0.6.0 → 0.6.1).
-- It starts with **0** while Steady is a prototype. Go to 1.0.0 when you open it to the public for real.
-
-### Each time you release
-1. Add a new entry at the top of `CHANGELOG.md` (version, date, what changed in plain words).
-2. Update the version in **three** places:
-   - `public/app.js` → `const VERSION = "0.6.0";`
-   - `public/sw.js` → `const CACHE = "steady-shell-v0.6.0";` (this makes phones pick up the new version)
-   - `public/releases.html` → run `python3 tools/build_releases.py` to rebuild it from the changelog
-3. Save it in git: `git add -A && git commit -m "Release 0.6.0" && git tag v0.6.0`
-4. Upload `public/` to Cloudflare Pages as a new deployment.
+Copyright © 2026 Held Legacy LLC. All rights reserved. The source is shared so people can see how Steady works; please don't copy or redistribute it without permission. See [LICENSE](LICENSE).
