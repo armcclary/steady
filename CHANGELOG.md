@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.10.6 — December 12, 2026
+- Small wording cleanup across the site so lists read consistently.
+
 ## 0.10.5 — December 12, 2026
 - The private Facebook group is open: Steady Community: Seizure Support. Join it from the Community page.
 - The Community page’s group guidelines now match the group’s rules.

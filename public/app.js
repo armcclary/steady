@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.10.5";
+const VERSION = "0.10.6";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -212,7 +212,7 @@ function render() {
     h += quickBanner(true);
     h += '<div class="card"><button class="primary big" data-act="open">Log an event for ' + esc(p.name) + "</button>" +
       '<button class="ghost big" style="margin-top:10px" data-act="openstart">Seizure happening? Start timer now</button>' +
-      (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update <span class=\"beta\">Beta</span></button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds and what might have set it off. Steady fills in the form for you to check.</p><p class=\"tag\" style=\"margin:6px 0 0\"><b>Voice is in beta and still learning.</b> Short phrases work best, like “myoclonic jerks, 10 seconds, no meds.” Always check the form before you save.</p>" + "</div>" : "") + "</div>";
+      (SR ? '<div style="margin-top:10px"><button class="ghost big" data-act="openvoice">' + icon + "Speak an update <span class=\"beta\">Beta</span></button><p class=\"tag\" style=\"margin:8px 0 0\">Say what happened, who, how long, any meds, and what might have set it off. Steady fills in the form for you to check.</p><p class=\"tag\" style=\"margin:6px 0 0\"><b>Voice is in beta and still learning.</b> Short phrases work best, like “myoclonic jerks, 10 seconds, no meds.” Always check the form before you save.</p>" + "</div>" : "") + "</div>";
     h += '<p class="tag observer-tip"><b>Even small things count.</b> A blink, a head turn, a few seconds of staring, a sudden strange feeling: if it seemed off, log it. Your notes help the doctor see what you saw. <a href="/seizure-types.html">What to look for</a></p>';
     h += statsCard;
   } else {
