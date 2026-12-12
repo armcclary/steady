@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.10.4 — December 12, 2026
+- New on the Roadmap: a short video showing Steady’s long-term vision, from your log, to free weather and moon data, to a personal heads-up. It has captions and plays from Steady’s own site, with no YouTube tracking.
+
 ## 0.10.3 — December 12, 2026
 - New Family Kits are paused. Steady is focusing on the app, free printables and its long-term vision. The kit section is off the Support page.
 
