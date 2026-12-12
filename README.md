@@ -34,7 +34,6 @@ public/          The website: everything that gets deployed
   printables/    Seizure Emergency Card PDFs
 supabase/        Database schema and migrations (with RLS policies)
 tools/           Release-notes builder (CHANGELOG.md → releases.html)
-docs/SETUP.md    Step-by-step deployment guide
 ```
 
 ## Privacy
