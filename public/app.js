@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.10.2";
+const VERSION = "0.10.3";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account

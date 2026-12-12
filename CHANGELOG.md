@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.10.3 — December 12, 2026
+- New Family Kits are paused. Steady is focusing on the app, free printables and its long-term vision. The kit section is off the Support page.
+
 ## 0.10.2 — December 11, 2026
 - On a computer, the Start timer card now lines up with the rest of the home page instead of stretching wider.
 - Every page's footer now shows the current version next to Release notes, the same as the home page.
