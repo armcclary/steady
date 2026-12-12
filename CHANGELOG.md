@@ -5,7 +5,7 @@ the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
 ## 0.10.4 — December 12, 2026
-- New on the Roadmap: a short video showing Steady’s long-term vision, from your log, to free weather and moon data, to a personal heads-up. It has captions.
+- New on the Roadmap: a short video, with captions, showing Steady’s long-term vision.
 - The bottom of the Roadmap is simpler: one Help build what’s next box (join the board, or support Steady), a short Also on the horizon list, and the usual note that Steady isn’t a medical device.
 - Roadmap now sits right after About in the menu.
 - On the Roadmap, the note about the four steps now sits right above them, under the video.
