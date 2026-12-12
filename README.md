@@ -2,7 +2,7 @@
 
 **A free, simple seizure log for people living with seizures and the parents, partners, and caregivers who love them.**
 
-Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · [Release notes](https://steady.heldlegacy.com/releases) · [Vision and roadmap](https://steady.heldlegacy.com/roadmap)
+Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · Current version: **0.11.0** · [Release notes](https://steady.heldlegacy.com/releases) · [Vision and roadmap](https://steady.heldlegacy.com/roadmap)
 
 When a seizure starts, panic makes it hard to think, and doctors usually see the aftermath, not the seizure. Steady gives families a calm, quick way to time a seizure, record what they saw, and bring better information to appointments.
 
@@ -21,7 +21,7 @@ When a seizure starts, panic makes it hard to think, and doctors usually see the
 | --- | --- |
 | Front end | Plain HTML, CSS, and a single ES-module `app.js` (no framework, no build step) |
 | Offline | Service worker with network-first caching; installable as a home-screen app |
-| Back end | [Supabase](https://supabase.com): Postgres with row-level security, email OTP auth |
+| Back end | Supabase: Postgres with row-level security, email OTP auth |
 | Email | Resend SMTP on a verified sending subdomain |
 | Hosting | Cloudflare Pages, with a strict Content Security Policy in `_headers` |
 | Analytics | Cloudflare Web Analytics (cookieless) |
@@ -42,7 +42,7 @@ No ads, no selling data, and no third-party trackers. The only key in the front 
 
 ## Where it's headed
 
-Next up: charts and a short visit summary to bring to neurology appointments. Longer term: pattern research that lines up a family's log with free public data, like barometric pressure and moon phase, to see what holds up for them. See the [roadmap](https://steady.heldlegacy.com/roadmap) and the 1-minute vision video.
+Next up: charts and a short visit summary to bring to neurology appointments. Longer term: pattern research that lines up a family's log with free public data, like barometric pressure and moon phase, to see what holds up for them. See the [roadmap](https://steady.heldlegacy.com/roadmap) and the [1-minute vision video](https://steady.heldlegacy.com/media/steady-vision.mp4).
 
 ## About
 
