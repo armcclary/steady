@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { TYPE_GROUPS, MEDS, SYMPTOMS, TRIGGERS, isSeizure, isMigraine, parseSpeech, localInput } from "./parse.js";
 
 const CFG = window.STEADY_CONFIG || {};
-const VERSION = "0.11.0";
+const VERSION = "0.11.1";
 
 const S = {
   view: "loading",       // loading | setup | signin | sent | app | account
@@ -41,9 +41,21 @@ function quickSecs() { const q = S.quick; if (!q) return 0; if (q.end && q.dur !
 // If someone comes back to a timer that has been running a long time, ask instead of assuming.
 function agoText(secs) { const m = Math.round(secs / 60); if (m < 60) return m + " minutes ago"; const h = Math.round(m / 6) / 10; return "about " + h + (h === 1 ? " hour" : " hours") + " ago"; }
 const quickUnknown = (q) => q.endedLate && !q.dur;
+// A timer left running is stopped after 2 hours. "Keep timing" only holds the question off for 10 minutes.
+const QMAX = 2 * 60 * 60 * 1000, QASK = 10 * 60 * 1000;
+function autoEndOld() {
+  const q = S.quick;
+  if (!q || q.end || Date.now() - q.start < QMAX) return false;
+  q.end = Date.now(); q.endedLate = true; q.dur = 0; q.autoEnded = true; delete q.staleOk;
+  S.quickStale = false; S.quickEditDur = true; saveQuick(); stopQuickTick();
+  return true;
+}
 function checkStale() {
   const q = S.quick;
-  if (q && !q.end && !q.staleOk && Date.now() - q.start > 10 * 60 * 1000) { if (!S.quickStale) { S.quickStale = true; render(); } }
+  if (!q || q.end) return;
+  if (autoEndOld()) { render(); return; }
+  const since = typeof q.staleOk === "number" ? q.staleOk : q.start;
+  if (Date.now() - since > QASK && !S.quickStale) { S.quickStale = true; render(); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkStale(); });
 function quickNotes(q) {
@@ -93,6 +105,7 @@ function quickView() {
   h += '<div class="qhead"><div><div class="clock qclock">' + (!running && quickUnknown(q) ? "—" : fmtDur(secs)) + '</div><small style="color:var(--muted)" aria-live="polite">' +
     (running ? "Timing since " + esc(new Date(q.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + ". Tap Stop when it ends. It keeps running if you leave this screen." : (quickUnknown(q) ? "Stopped. Enter about how long it lasted below. Started " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + "." : "Stopped. It lasted " + esc(fmtDur(secs)) + ", starting " + esc(new Date(q.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + ".")) +
     "</small></div>" + (running ? '<button class="primary qstop" data-act="qstop">Stop timer</button>' : "") + "</div>";
+  if (!running && q.autoEnded) h += '<div class="qstale" role="status">This timer was still running after 2 hours, so Steady stopped it. If it was a real seizure, enter about how long it lasted. If not, you can discard it.</div>';
   if (!running) {
     if (S.quickEditDur) {
       const t = quickSecs();
@@ -508,7 +521,7 @@ document.addEventListener("click", (ev) => {
     case "qback": S.quickToSave = false; S.quickOpen = true; break;
     case "qview": S.quickOpen = true; S.quickConfirmDiscard = false; window.scrollTo(0, 0); break;
     case "qadopt": adoptQuick(); window.scrollTo(0, 0); break;
-    case "qstill": if (S.quick) { S.quick.staleOk = true; saveQuick(); } S.quickStale = false; break;
+    case "qstill": if (S.quick) { S.quick.staleOk = Date.now(); saveQuick(); } S.quickStale = false; break;
     case "qended": S.quickOpen = true; if (S.quick) { S.quick.end = Date.now(); S.quick.endedLate = true; S.quick.dur = 0; saveQuick(); } S.quickStale = false; S.quickEditDur = true; stopQuickTick(); window.scrollTo(0, 0); break;
     case "qfixdur": S.quickEditDur = true; break;
     case "qdurdone": S.quickEditDur = false; break;
@@ -536,6 +549,7 @@ function startQuickTick() {
   stopQuickTick(); qlong = quickSecs() >= 300;
   qtick = setInterval(() => {
     if (!S.quick || S.quick.end) return stopQuickTick();
+    checkStale(); if (S.quick.end) return;
     document.querySelectorAll(".qclock,.qbarclock").forEach((c) => { c.textContent = fmtDur(quickSecs()); });
     if (!qlong && quickSecs() >= 300) { qlong = true; render(); } // switch the 911 box to its 5-minute message once, no flashing
   }, 1000);
@@ -545,7 +559,7 @@ function stopQuickTick() { if (qtick) { clearInterval(qtick); qtick = null; } }
 // ---------- start ----------
 async function start() {
   S.quick = loadQuick();
-  if (S.quick && !S.quick.end) { startQuickTick(); checkStale(); }
+  if (S.quick && !S.quick.end && !autoEndOld()) { startQuickTick(); checkStale(); }
   if (!CFG.supabaseUrl || /YOUR-/.test(CFG.supabaseUrl + CFG.supabaseAnonKey)) { S.view = "setup"; render(); return; }
   const qp = new URLSearchParams(location.search), hp = new URLSearchParams(location.hash.slice(1));
   const cameFromLink = qp.has("code") || qp.has("error") || hp.has("error") || qp.has("error_description") || hp.has("error_description");
