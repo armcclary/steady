@@ -2,7 +2,7 @@
 
 **A free, simple seizure log for people living with seizures and the parents, partners, and caregivers who love them.**
 
-Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · Current version: **0.11.0** · [Release notes](https://steady.heldlegacy.com/releases) · [Vision and roadmap](https://steady.heldlegacy.com/roadmap)
+Live at **[steady.heldlegacy.com](https://steady.heldlegacy.com)** · Current version: **0.11.1** · [Release notes](https://steady.heldlegacy.com/releases) · [Vision and roadmap](https://steady.heldlegacy.com/roadmap)
 
 When a seizure starts, panic makes it hard to think, and doctors usually see the aftermath, not the seizure. Steady gives families a calm, quick way to time a seizure, record what they saw, and bring better information to appointments.
 
