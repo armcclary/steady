@@ -4,6 +4,9 @@ All notable changes to Steady. Steady uses version numbers like 0.5.0:
 the middle number goes up for new features, the last number for fixes.
 Versions start with 0 while Steady is an early prototype.
 
+## 0.11.1 — December 24, 2026
+- Fix: a quick timer left running no longer runs forever. Steady asks “Is this still going?” every 10 minutes, and stops the timer on its own after 2 hours so you can enter how long it lasted or discard it.
+
 ## 0.11.0 — December 12, 2026
 - A big week for Steady: the vision video on the Roadmap, the Steady Community group, and the nonprofit and founding board invite all landed in the 0.10 updates below.
 - Small wording cleanup across the site so lists read consistently.
